@@ -1,0 +1,74 @@
+# RyKoot 0.1 • Ride checkpoint pilot
+
+RyKoot is a working name. This local pilot lets a group share a checkpoint and see arrivals. It is designed for parked testing and a development walkthrough. Never rely on it for emergency coordination or turn-by-turn navigation.
+
+## Build on Windows with Antigravity
+
+1. Install Git, Node.js 22.12+ or 24 with npm, and Python 3.12 or 3.13 with pip. Open the project folder containing this README in Antigravity.
+2. Run `py -3 start.py` in the terminal. If your Python installation has no py launcher, use `python start.py`. The first run downloads the locked npm packages, builds Next.js on your PC, creates a Python virtual environment, installs the backend, and initializes a local SQLite database.
+3. Open [localhost:8000](http://localhost:8000) in Chrome. Stop the server with Ctrl+C. Press **Simulate arrival** to try the illustrated practice ride. No live position or photo is sent by the practice mode.
+4. After edits run `py -3 start.py --build` to rebuild and serve the frontend, or use the development server described below. The scripts do not publish or push anything.
+
+## Git workflow
+
+Use the included repository history. The stable branch is `main`. Work on a short-lived branch such as `feat/django-admin` or `fix/checkpoint-timing`. Start each new task from an up-to-date main after the previous pull request is merged.
+
+1. Run `git switch main`, `git pull --ff-only`, then `git switch -c feat/your-feature`.
+2. Stage relevant files by name, inspect `git diff --cached` and commit one logical change at a time. Use messages such as `fix(api): reject stale location readings`.
+3. Run `py -3 start.py --test` and build the web app. Push with `git push -u origin HEAD`. Push further commits to the same branch with `git push`.
+4. Open a pull request into main. Include test results, remaining limitations and a short manual verification. Wait for Salman’s approval before merging. Avoid force pushes. Repository settings do not enforce these conventions automatically.
+
+Keep local databases, tokens, photos, device logs and virtual environments out of Git.
+
+## Show a real two-session ride
+
+1. Pick **New ride**. Give it a name, enter the checkpoint name and tap the map or choose **Use my GPS**. Use a public location you are comfortable sharing. GPS here sets the shared destination. Your own ongoing location sharing is separate.
+2. Choose **Create ride** and copy the eight-character code. In an independent incognito window on the same computer, open the same URL, select **Join ride**, enter a second name and paste the code.
+3. Select **Share my location** on the first device and allow location. Keep the page visible. The server receives a fix roughly every 5 seconds and each client refreshes its group every 3 seconds. The map needs internet. If it fails to load, the roster and GPS button can still work.
+4. Test near the checkpoint while stationary. The server requires a sequence of fresh readings over 15 seconds, each with reported accuracy of 50 m or better and distance plus uncertainty within 100 m. Allow 15–30 seconds for the display. If a laptop gets a broad position estimate, use the Pixel instead. Keep clocks synchronized. A stale reading or a long gap cannot establish arrival.
+5. After arrival, **Photo check-in** opens the camera. Review or retake the image, then submit. The other window should show the completed check-in. **Stop sharing** removes your coordinates once the server confirms it. **End ride** on the host deletes all ride records, including points.
+
+## Use your Pixel 6a
+
+Use the Chrome [port forwarding guide](https://developer.chrome.com/docs/devtools/remote-debugging/local-server/). On your own trusted laptop, connect the unlocked Pixel by data cable, enable USB debugging in Developer options, authorize this computer, and open chrome://inspect/#devices on desktop Chrome. Enable USB device discovery. In Port forwarding map device port 8000 to localhost:8000 on your laptop and enable forwarding. Open http://localhost:8000 on the phone. The Pixel and laptop can now act as separate riders. Accept location and camera requests only when needed. Disable forwarding and USB debugging after testing.
+
+This web build relies on an active visible tab. Screen lock, backgrounding, loss of GPS or connectivity can stop updates. This release does not support travelling away from the laptop using USB forwarding.
+
+## Explore in Antigravity
+
+- **web/app/page.tsx** manages the two modes, ride controls and foreground GPS. Start here to trace the buttons.
+- **web/app/Map.tsx** displays Leaflet tiles and a 100 m circle. **Illustration.tsx** is a separate practice diagram. **Camera.tsx** captures a frame and stops camera tracks. **data.ts** defines group types and the API helper.
+- **server/rides/views.py** contains the API and distance rule. Read location, then checkin. The server calculates straight-line distance in metres. Change the thresholds here and update the text and map circle together.
+- **server/rides/models.py** contains the SQLite tables. One reward per rider record is enforced by a one-to-one relationship. Read **server/rides/tests.py** for examples of invalid submissions.
+- The optional standalone demo can be built with `npm run practice` from web from **web/practice.tsx** and shares the same illustration and camera components.
+
+### Editing the frontend
+
+Use Node.js 22.12+ or 24. Keep Django running on port 8000. In a second terminal run these commands from the project root.
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:3000](http://127.0.0.1:3000). Next.js forwards API requests to Django during development. Stop the dev server before running `npm run build` in web to refresh the local static export on port 8000. Run `npm run practice` to regenerate the standalone file. Django runs without automatic reloading, so restart start.py after editing Python.
+
+### Tests
+
+Run `py -3 start.py --test` from the project root for the API tests. Optional browser automation uses synthetic location and camera data, blocks external map tiles and needs the server running on 8000. In another terminal, run the following.
+
+```powershell
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe -m playwright install chromium
+.venv\Scripts\python.exe qa\browser_test.py
+```
+
+## Scope and data handling
+
+- This is a local single-checkpoint prototype. Do not expose the development server publicly. No real payments, routing, offline navigation, persistent accounts or spoof-proof verification. The next useful addition is a second checkpoint with a shared acknowledgement flow.
+- Each tab keeps a guest token in session storage. Closing it can lose host access. Anyone holding the join code can view shared positions and names. Never share your code publicly.
+- Only the latest position per participant is stored in server/rides.sqlite3. If you just close the tab, the last position may remain. Stop sharing or end the ride before closing. Abandoned rides expire after 12 hours and are deleted on the next API request. Leaving deletes that participant and their points. Points have no monetary value.
+- The server checks freshness and image decodability. It does not verify the scene in a photo, detect forged coordinates or prevent one person joining under another identity. Photo bytes are discarded after validation. The app does not build a gallery.
+- Live tiles come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Map requests reveal the viewed area to the provider. Respect its [tile policy](https://operations.osmfoundation.org/policies/tiles/). No prefetching or bulk offline downloads. The demo route is an illustration and has no navigational accuracy.
+- Software notices are included under notices. The project runs locally. No deployment or brand registration has been made.
