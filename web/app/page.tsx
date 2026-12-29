@@ -19,6 +19,7 @@ import {
   Navigation,
   Radio,
   Milestone,
+  Split,
 } from "lucide-react";
 import {
   Point,
@@ -62,6 +63,7 @@ export default function Home() {
   const pendingFix = useRef<Promise<unknown> | null>(null);
   const group = live ?? sample(step);
   const me = group.riders.find((r) => r.id === group.me)!;
+  const split = lost ? null : live?.separation;
   const isFresh = !lost && me.age !== null && me.age <= 20;
   const canCheck = me.arrived && isFresh && (!live || sharing);
   const arrived = group.riders.filter(
@@ -290,10 +292,31 @@ export default function Home() {
             </button>
           )}
         </div>
+        {split && (
+          <section className="separation" aria-label="Separation alert">
+            <Split size={22} aria-hidden="true" />
+            <div>
+              <strong role="status">Riders separated</strong>
+              <p>
+                {split.closest.map((id) => group.riders.find((r) => r.id === id)!.name).join(" and ")}
+                {" "}are {dist(split.distance)} apart.
+                {split.groups.flat().length > 2 && (
+                  <> This is the shortest gap between {split.groups.length} groups.</>
+                )}
+              </p>
+            </div>
+          </section>
+        )}
         <div className="grid">
           <section className="map">
             {live ? (
-              <Map target={group} riders={group.riders} focus={focus} disconnected={lost} />
+              <Map
+                target={group}
+                riders={group.riders}
+                focus={focus}
+                disconnected={lost}
+                gap={split?.closest}
+              />
             ) : (
               <Illustration step={step} riders={group.riders} />
             )}
@@ -408,6 +431,7 @@ export default function Home() {
               </div>
               {group.riders.map((r, i) => {
                 const stale = lost || r.age === null || r.age > 20;
+                const cluster = split?.groups.findIndex((ids) => ids.includes(r.id)) ?? -1;
                 return (
                   <div key={r.id} className="row">
                     <b className="avatar" style={{ background: colors[i % 5] }}>
@@ -415,6 +439,7 @@ export default function Home() {
                     </b>
                     <div className="identity">
                       {r.name} {r.id === group.me && <em>(you)</em>}
+                      {cluster >= 0 && <span className="cluster">Group {cluster + 1}</span>}
                       <small>
                         {r.points
                           ? "Checked in"
@@ -605,7 +630,7 @@ export default function Home() {
         {panel === "info" && (
           <p>
             {live
-              ? "Your group can see your latest shared position. After 20 seconds it is marked stale. Use Stop sharing to remove it. End the ride to delete all data before closing this tab."
+              ? "Your group can see your latest shared position. After 20 seconds it is marked stale. A dashed line marks a sustained gap over 300 m between groups, allowing for GPS accuracy. It shows straight-line distance. Use Stop sharing to remove your position. The host can end the ride to delete all ride data."
               : "Try Simulate arrival to move your marker to the checkpoint. Practice photos stay on this device. Reset clears your practice points. Use New ride for real GPS and a shared checkpoint."}
           </p>
         )}

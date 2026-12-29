@@ -8,9 +8,10 @@ type Props = {
   riders?: Rider[];
   select?: (p: Point) => void;
   disconnected?: boolean;
+  gap?: [number, number];
   focus?: number;
 };
-export default function Map({ target, riders, select, focus, disconnected }: Props) {
+export default function Map({ target, riders, select, focus, disconnected, gap }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pin = useRef(select);
@@ -68,6 +69,19 @@ export default function Map({ target, riders, select, focus, disconnected }: Pro
         iconAnchor: [17, 34],
       }),
     }).addTo(layers);
+    if (gap && riders) {
+      const ends = riders.filter((r) => gap.includes(r.id));
+      if (ends.length === 2) {
+        const line = ends.map((r) => L.latLng(r.lat!, r.lng!));
+        L.polyline(line, {
+          className: "rider-gap",
+          color: "#ad400c",
+          weight: 4,
+          dashArray: "6 9",
+          interactive: false,
+        }).addTo(layers);
+      }
+    }
     riders?.forEach((r, i) => {
       if (r.lat === null || r.lng === null) return;
       const b = document.createElement("b");
@@ -83,7 +97,7 @@ export default function Map({ target, riders, select, focus, disconnected }: Pro
     return () => {
       layers.remove();
     };
-  }, [target, riders, disconnected]);
+  }, [target, riders, disconnected, gap]);
   useEffect(() => {
     const m = map.current;
     if (!target || !m) return;
@@ -100,6 +114,7 @@ export default function Map({ target, riders, select, focus, disconnected }: Pro
     focus,
     target?.lat,
     target?.lng,
+    Boolean(gap),
     riders?.filter((r) => r.lat !== null).length,
   ]);
   return <div className="leafmap" ref={el} />;

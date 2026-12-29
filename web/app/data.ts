@@ -17,6 +17,11 @@ export type Group = Point & {
   me: number;
   host: boolean;
   riders: Rider[];
+  separation: {
+    groups: number[][];
+    closest: [number, number];
+    distance: number;
+  } | null;
 };
 export const colors = ["#2365ed", "#0b776c", "#8054bd", "#bf571c", "#59656c"];
 export const initials = (name: string) =>
@@ -40,6 +45,7 @@ export function sample(step: number): Group {
     code: null,
     me: 1,
     host: false,
+    separation: null,
     lat: 10.486,
     lng: 76.97,
     riders: ["Salman", "Arjun", "Maya", "Fahad", "Joel"].map((name, i) => ({

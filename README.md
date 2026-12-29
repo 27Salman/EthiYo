@@ -46,6 +46,14 @@ From the repository root in PowerShell, install the optional packages once and s
 
 The test uses Waitress on loopback and a separate temporary SQLite database removed on normal shutdown. An interrupted shutdown can leave temporary files behind. Only the access form is public. The client and ride API require a secure session cookie. Admin and demo routes are excluded. The ngrok agent runs with local inspection disabled. [ngrok terminates HTTPS](https://ngrok.com/docs/gateway/endpoints/http) and processes traffic, including any GPS readings and photos you submit. Use test names and public checkpoints. Service quotas apply.
 
+## Test rider separation
+
+Use a live ride with two consenting testers. Pick two public spots roughly 450 m apart in a straight line. While stationary at each spot, enable sharing and keep both screens visible. Allow about 20–30 seconds for fresh readings. Look for **Riders separated**, a dashed line between the nearest riders, and a group number beside each participating rider. The roster distances still refer to the checkpoint. The line shows the gap between riders and does not provide directions.
+
+The server connects two riders when their distance is within 300 m plus both reported GPS errors. A chain of nearby riders counts as one group. When the same split lasts 15 seconds, each participating device must provide a new reading captured and received after that interval. The closest pair across groups determines the displayed gap. Two riders starting far apart can trigger this warning even before they have met.
+
+Regroup within 300 m and check that the warning clears on the next refresh after the new positions arrive. Also try **Stop sharing** on one phone. A reading older than 20 seconds or with an accuracy radius over 50 m is excluded. Membership changes restart confirmation. A missing warning can mean insufficient GPS data. This feature works in the foreground and sends no background notifications.
+
 ## Show a real two-session ride
 
 1. Pick **New ride**. Give it a name, enter the checkpoint name and tap the map or choose **Use my GPS**. Use a public location you are comfortable sharing. GPS here sets the shared destination. Your own ongoing location sharing is separate.
@@ -66,7 +74,7 @@ This web build relies on an active visible tab. Screen lock, backgrounding, loss
 
 - **web/app/page.tsx** manages the two modes, ride controls and foreground GPS. Start here to trace the buttons.
 - **web/app/Map.tsx** displays Leaflet tiles and a 100 m circle. **Illustration.tsx** is a separate practice diagram. **Camera.tsx** captures a frame and stops camera tracks. **data.ts** defines group types and the API helper.
-- **server/rides/views.py** contains the API and distance rule. Read location, then checkin. The server calculates straight-line distance in metres. Change the thresholds here and update the text and map circle together.
+- **server/rides/views.py** contains the location and check-in endpoints. **server/rides/tracking.py** calculates straight-line distance, checks GPS quality and detects separation. The ride stores the current split as rider IDs and a start time. No route history is collected.
 - **server/rides/models.py** contains the SQLite tables. One reward per rider record is enforced by a one-to-one relationship. Read **server/rides/tests.py** for examples of invalid submissions.
 - The optional standalone demo can be built with `npm run practice` from web from **web/practice.tsx** and shares the same illustration and camera components.
 
@@ -94,7 +102,7 @@ Run `py -3 start.py --test` from the project root for the API tests. Optional br
 
 ## Scope and data handling
 
-- This is a local single-checkpoint prototype. Do not expose the development server publicly. No real payments, routing, offline navigation, persistent accounts or spoof-proof verification. The next useful addition is a second checkpoint with a shared acknowledgement flow.
+- This is a local single-checkpoint prototype. Do not expose the development server publicly. No real payments, routing, offline navigation, persistent accounts or spoof-proof verification.
 - Each tab keeps a guest token in session storage. Closing it can lose host access. Anyone holding the join code can view shared positions and names. Never share your code publicly.
 - Only the latest position per participant is stored in server/rides.sqlite3. If you just close the tab, the last position may remain. Stop sharing or end the ride before closing. Abandoned rides expire after 12 hours and are deleted on the next API request. Leaving deletes that participant and their points. Points have no monetary value.
 - The server checks freshness and image decodability. It does not verify the scene in a photo, detect forged coordinates or prevent one person joining under another identity. Photo bytes are discarded after validation. The app does not build a gallery.
