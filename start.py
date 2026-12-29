@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 if sys.version_info < (3, 12):
     sys.exit("Use Python 3.12 or 3.13 to run RyKoot.")
-if "--test" not in sys.argv and (
+if not {"--test", "--admin"}.intersection(sys.argv) and (
     "--build" in sys.argv or not (ROOT / "web/out/index.html").is_file()
 ):
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
@@ -40,6 +40,8 @@ if not stamp.exists() or stamp.read_text() != deps:
 run("manage.py", "migrate", "--noinput")
 if "--test" in sys.argv:
     run("manage.py", "test")
+elif "--admin" in sys.argv:
+    run("manage.py", "createsuperuser")
 else:
     print("Open http://localhost:8000 in Chrome. Press Ctrl+C to stop.", flush=True)
     try:

@@ -1,9 +1,14 @@
 from django.conf import settings
+from django.contrib import admin
+from django.contrib.staticfiles.views import serve as serve_static
 from django.urls import path, re_path
 from django.views.static import serve
 from rides import views
 
 urlpatterns = [
+    path("admin/", admin.site.urls),
+    # Only serve the bundled admin assets on this local development server.
+    re_path(r"^static/(?P<path>admin/.+)$", serve_static, {"insecure": True}),
     path("api/start", views.start),
     path("api/join", views.join),
     path("api/group", views.group),

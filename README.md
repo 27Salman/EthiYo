@@ -72,3 +72,9 @@ Run `py -3 start.py --test` from the project root for the API tests. Optional br
 - The server checks freshness and image decodability. It does not verify the scene in a photo, detect forged coordinates or prevent one person joining under another identity. Photo bytes are discarded after validation. The app does not build a gallery.
 - Live tiles come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Map requests reveal the viewed area to the provider. Respect its [tile policy](https://operations.osmfoundation.org/policies/tiles/). No prefetching or bulk offline downloads. The demo route is an illustration and has no navigational accuracy.
 - Software notices are included under notices. The project runs locally. No deployment or brand registration has been made.
+
+## Platform administration
+
+Run `py -3 start.py --admin` once to create your local Django superuser. Enter your own credentials at the prompt. Start the app normally and visit [Django admin](http://127.0.0.1:8000/admin/). The local signing key changes on restart, so sign in again after restarting. No default administrator account ships with this project.
+
+Use the superuser to manage Django staff accounts. For support access, give a staff user only the **view ride** and **view rider** permissions. The admin lists ride summaries with a read-only roster. Guest riders join with a ride code and have no admin access. The screens omit GPS coordinates, invitation codes and credential digests. Ride titles, checkpoint names and participant names may still contain personal information. Keep this local pilot on your own computer.
