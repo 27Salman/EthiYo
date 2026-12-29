@@ -20,6 +20,14 @@ Use the included repository history. The stable branch is `main`. Work on a shor
 
 Keep local databases, tokens, photos, device logs and virtual environments out of Git.
 
+## Test with real locations
+
+Open [RyKoot](http://localhost:8000/) and choose **New ride**. The initial practice screen uses simulated locations. In **New ride**, the initial map is centered on Kalamassery. It does not locate you automatically. Tap a public meeting spot or select **Use my GPS** to place the shared checkpoint at your current location. Check the orange circle before creating the ride.
+
+Use **Share my location** after joining to send real updates. Two tabs on one device generally report the same position. For a stationary two-device test, connect a phone as described under **Use your Pixel 6a**. For a test away from the laptop, the devices need a shared HTTPS deployment.
+
+If the map shows 403 tiles, check that the browser sends the site origin to OpenStreetMap. Leaflet sets this policy on the tile images only. The local server keeps its same-origin policy for other requests.
+
 ## Show a real two-session ride
 
 1. Pick **New ride**. Give it a name, enter the checkpoint name and tap the map or choose **Use my GPS**. Use a public location you are comfortable sharing. GPS here sets the shared destination. Your own ongoing location sharing is separate.

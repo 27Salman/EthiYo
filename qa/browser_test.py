@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright, expect
 import os
+import re
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv("RYKOOT_CHROMIUM"))
@@ -44,7 +45,12 @@ with sync_playwright() as pw:
     click(p, "Finish practice")
     expect(p.get_by_text("+25 practice points earned")).to_be_visible()
     print("Practice passed")
-    click(p, "New ride")
+    # openpage intercepts the tiles so this checks identification without
+    # downloading any map data from the public server.
+    with p.expect_request("https://tile.openstreetmap.org/**") as first_tile:
+        click(p, "New ride")
+    assert first_tile.value.headers.get("referer") == "http://127.0.0.1:8000/"
+    print("Map origin passed")
     p.get_by_placeholder("Salman").fill("A")
     p.get_by_placeholder("Sunday ride").fill("Test ride")
     p.get_by_placeholder("Meet-up spot").fill("Kochi")
@@ -59,13 +65,19 @@ with sync_playwright() as pw:
     d.get_by_role("dialog").get_by_role("button", name="Join ride").click()
     expect(d.get_by_text("Test ride")).to_be_visible()
     expect(p.get_by_text("2 riders")).to_be_visible()
-    print("Group passed", p.locator(".details").inner_text())
+    click(d, "Share my location")
+    for tab in (p, d):
+        expect(tab.locator(".leafmap .bike")).to_have_count(2)
+    print("Both riders visible on both maps")
     p.get_by_text("Photo check-in", exact=True).wait_for(timeout=30000)
     click(p, "Photo check-in")
     click(p, "Take photo")
     click(p, "Submit check-in")
     expect(p.get_by_text("+25 ride points earned")).to_be_visible()
-    expect(d.get_by_text("Checked in", exact=True)).to_be_visible()
+    # The roster appends the reading age and accuracy while GPS is fresh.
+    expect(d.locator(".crew .row small").first).to_have_text(
+        re.compile(r"^Checked in(?:\s*·|$)")
+    )
     click(p, "Stop sharing")
     expect(p.get_by_text("Resume sharing")).to_be_visible()
     click(p, "End ride")

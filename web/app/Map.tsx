@@ -26,6 +26,8 @@ export default function Map({ target, riders, select, focus, disconnected }: Pro
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
         maxZoom: 19,
+        // Identify the site to OSM even under Django's same-origin page policy.
+        referrerPolicy: "strict-origin-when-cross-origin",
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },
