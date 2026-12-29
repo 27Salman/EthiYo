@@ -8,6 +8,8 @@ class Ride(models.Model):
     lat = models.FloatField()
     lng = models.FloatField()
     created = models.DateTimeField(auto_now_add=True)
+    split_groups = models.JSONField(default=list)
+    split_since = models.DateTimeField(null=True)
 
 
 class Rider(models.Model):

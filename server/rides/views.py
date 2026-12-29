@@ -13,8 +13,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from .models import Ride, Rider, Reward
+from .tracking import MAX_ERROR, MAX_GAP, age, metres, separation, update_split
 
-RADIUS, MAX_ERROR, DWELL, MAX_GAP = 100, 50, 15, 20
+RADIUS, DWELL = 100, 15
 
 
 class Coordinates(s.Serializer):
@@ -91,23 +92,14 @@ def join(request):
     return register(ride, info["name"], False)
 
 
-def age(rider, time):
-    if not rider.updated:
-        return None
-    received_age = (time - rider.updated).total_seconds()
-    if rider.captured is None:
-        return received_age
-    # A delayed upload must not extend freshness. A fast phone clock cannot either.
-    return max(received_age, time.timestamp() - rider.captured / 1000)
-
-
 @api_view(["GET"])
 def group(request):
     me = current(request)
     ride = me.ride
     time = now()
     riders = []
-    for r in ride.riders.select_related("reward").order_by("id"):
+    members = list(ride.riders.select_related("reward").order_by("id"))
+    for r in members:
         seconds = age(r, time)
         riders.append(
             dict(
@@ -132,19 +124,10 @@ def group(request):
             host=me.host,
             me=me.id,
             riders=riders,
+            separation=separation(ride, members, time),
         ),
         headers={"Cache-Control": "no-store"},
     )
-
-
-def metres(a, b, c, d):
-    x = math.sin(math.radians(c - a) / 2) ** 2
-    y = (
-        math.cos(math.radians(a))
-        * math.cos(math.radians(c))
-        * math.sin(math.radians(d - b) / 2) ** 2
-    )
-    return 12742000 * math.asin(math.sqrt(min(1, x + y)))
 
 
 def erase_location(r):
@@ -160,6 +143,7 @@ def location(request):
     r = current(request)
     if request.method == "DELETE":
         erase_location(r)
+        update_split(r.ride, now())
         return Response({})
     data = parse(Fix, request)
     time = now()
@@ -181,6 +165,8 @@ def location(request):
     r.updated = time
     r.arrived = bool(r.entered and time - r.entered >= timedelta(seconds=DWELL))
     r.save()
+    interrupted = previous_age is not None and previous_age > MAX_GAP
+    update_split(r.ride, time, interrupted=interrupted and r.accuracy <= MAX_ERROR)
     return Response({"arrived": r.arrived})
 
 
@@ -224,6 +210,7 @@ def leave(request):
         r.ride.delete()
     else:
         r.delete()
+        update_split(r.ride, now())
     return Response({})
 
 
