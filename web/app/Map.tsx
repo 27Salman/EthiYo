@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import { Point, Rider, colors, initials } from "./data";
+
+type Props = {
+  target: Point | null;
+  riders?: Rider[];
+  select?: (p: Point) => void;
+  focus?: number;
+};
+export default function Map({ target, riders, select, focus }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const pin = useRef(select);
+  pin.current = select;
+  useEffect(() => {
+    const m = L.map(el.current!, { zoomControl: false }).setView(
+      [10.06, 76.32],
+      13,
+    );
+    map.current = m;
+    L.control.zoom({ position: "bottomright" }).addTo(m);
+    const layer = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    ).addTo(m);
+    const info = L.DomUtil.create("div", "maperror", m.getContainer());
+    layer.on("tileerror", () => {
+      info.textContent = "Map tiles unavailable. Check internet.";
+    });
+    layer.on("tileload", () => {
+      info.textContent = "";
+    });
+    m.on("click", (e) => pin.current?.(e.latlng));
+    const resize = new ResizeObserver(() => m.invalidateSize());
+    resize.observe(el.current!);
+    return () => {
+      resize.disconnect();
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!target || !map.current) return;
+    const m = map.current;
+    const p = L.latLng(target.lat, target.lng);
+    const layers = L.layerGroup().addTo(m);
+    L.circle(p, {
+      radius: 100,
+      color: "#df642c",
+      weight: 2,
+      dashArray: "6 4",
+      fillOpacity: 0.15,
+    }).addTo(layers);
+    L.marker(p, {
+      icon: L.divIcon({
+        className: "flagpin",
+        html: "⚑",
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
+      }),
+    }).addTo(layers);
+    riders?.forEach((r, i) => {
+      if (r.lat === null || r.lng === null) return;
+      const b = document.createElement("b");
+      b.className = "bike";
+      b.textContent = initials(r.name);
+      b.style.background = colors[i % 5];
+      L.marker([r.lat, r.lng], {
+        title: r.name,
+        opacity: (r.age ?? 0) > 20 ? 0.55 : 1,
+        icon: L.divIcon({ className: "", html: b, iconSize: [36, 36] }),
+      }).addTo(layers);
+    });
+    return () => {
+      layers.remove();
+    };
+  }, [target, riders]);
+  useEffect(() => {
+    const m = map.current;
+    if (!target || !m) return;
+    const points: L.LatLngExpression[] = [[target.lat, target.lng]];
+    riders?.forEach((r) => {
+      if (r.lat !== null && r.lng !== null) points.push([r.lat, r.lng]);
+    });
+    m.fitBounds(L.latLngBounds(points), {
+      padding: [60, 60],
+      maxZoom: 16,
+      animate: false,
+    });
+  }, [
+    focus,
+    target?.lat,
+    target?.lng,
+    riders?.filter((r) => r.lat !== null).length,
+  ]);
+  return <div className="leafmap" ref={el} />;
+}
