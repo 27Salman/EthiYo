@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RyKoot · Phone test</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 24px; min-height: 100svh; display:grid; place-items:center;
+           font: 16px/1.5 system-ui,sans-serif; background:#eff5ee; color:#123d35 }
+    main { background:white; border:1px solid #dce8df; border-radius:24px; padding:clamp(20px,6vw,36px);
+           width: min(100%,420px); box-shadow:0 8px 28px #142f2510 }
+    b { font-size:21px; letter-spacing:-.7px }
+    h1 { font-size:26px; line-height:1.2; letter-spacing:-.8px; margin:26px 0 8px }
+    p { margin:0 0 22px; color:#45665e }
+    label,button { font-weight:700 }
+    input,button { display:block; width:100%; padding:14px; border-radius:12px; font:inherit }
+    input { margin:6px 0 14px; border:1px solid #9bb6ad; font-size:20px; letter-spacing:2px }
+    button { border:0; background:#124336; color:#c9ff8c; font-weight:700; cursor:pointer }
+    small { margin-top:20px; display:block; color:#45665e }
+    [role=alert] { color:#a33620 }
+  </style>
+</head>
+<body>
+  <main>
+    <b>RyKoot</b>
+    <h1>Join the phone test</h1>
+    <p>Enter the 12 digits shown on the laptop. You’ll use a separate ride code to join your group.</p>
+    <form method="post" action="/">
+      {% csrf_token %}
+      <label for="code">Test access code</label>
+      <input id="code" name="code" type="password" inputmode="numeric" autocomplete="one-time-code" required maxlength="14">
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <button>Open RyKoot</button>
+    </form>
+    <small>Location sharing starts only when you turn it on. Test traffic passes through ngrok. Anyone in your ride can see shared positions.</small>
+  </main>
+</body>
+</html>
