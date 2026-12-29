@@ -293,7 +293,7 @@ export default function Home() {
         <div className="grid">
           <section className="map">
             {live ? (
-              <Map target={group} riders={group.riders} focus={focus} />
+              <Map target={group} riders={group.riders} focus={focus} disconnected={lost} />
             ) : (
               <Illustration step={step} riders={group.riders} />
             )}
@@ -431,6 +431,8 @@ export default function Home() {
                                     : r.distance! <= 100
                                       ? "In zone"
                                       : "En route"}
+                        {live && !stale && r.age !== null && r.accuracy !== null &&
+                          ` · ${Math.floor(r.age)}s ago · ±${Math.ceil(r.accuracy)} m`}
                       </small>
                     </div>
                     <strong>

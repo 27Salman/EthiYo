@@ -87,6 +87,25 @@ class RideTest(APITestCase):
         self.assertEqual(self.fix(69, lat=100).status_code, 400)
         self.assertEqual(self.fix(72, captured=50).status_code, 400)
 
+    def test_delayed_fix_expires_from_capture(self):
+        self.fix(-16)
+        captured = (self.time - timedelta(seconds=10)).timestamp() * 1000
+        self.assertTrue(self.fix(0, captured=captured).data["arrived"])
+        with patch("rides.views.now", return_value=self.time + timedelta(seconds=11)):
+            rider = self.client.get("/api/group").data["riders"][0]
+            self.assertAlmostEqual(rider["age"], 21, places=4)
+            self.assertFalse(rider["arrived"])
+            self.assertEqual(self.photo().status_code, 400)
+        self.assertFalse(self.fix(11).data["arrived"])
+        self.assertTrue(self.fix(26).data["arrived"])
+
+    def test_fast_clock_does_not_extend_freshness(self):
+        captured = (self.time + timedelta(seconds=10)).timestamp() * 1000
+        self.fix(0, captured=captured)
+        with patch("rides.views.now", return_value=self.time + timedelta(seconds=21)):
+            rider = self.client.get("/api/group").data["riders"][0]
+            self.assertEqual(rider["age"], 21)
+
     def test_expired_fix(self):
         self.arrive()
         with patch("rides.views.now", return_value=self.time + timedelta(seconds=30)):
