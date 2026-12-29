@@ -1,0 +1,75 @@
+from playwright.sync_api import sync_playwright, expect
+import os
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=os.getenv("RYKOOT_CHROMIUM"))
+
+    def openpage(w=412, camera=True):
+        ctx = b.new_context(
+            viewport={"width": w, "height": 915},
+            permissions=["geolocation"] + (["camera"] if camera else []),
+            geolocation={"latitude": 10.01, "longitude": 76.32, "accuracy": 8},
+        )
+        p = ctx.new_page()
+        if camera:
+            p.add_init_script(
+                """navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement("canvas");c.width=640;c.height=480;setInterval(()=>{c.getContext("2d").fillRect(0,0,640,480)},100);return c.captureStream(15)}"""
+            )
+        p.add_init_script(
+            """navigator.geolocation.getCurrentPosition=success=>success({coords:{latitude:10.01,longitude:76.32,accuracy:8},timestamp:Date.now()})"""
+        )
+        if not camera:
+            p.add_init_script(
+                "navigator.mediaDevices.getUserMedia=async()=>{throw Error('Blocked')}"
+            )
+        p.set_default_timeout(7000)
+        p.on("pageerror", lambda ex: print("ERROR", ex))
+        p.route("https://tile.openstreetmap.org/**", lambda r: r.abort())
+        p.goto("http://127.0.0.1:8000")
+        p.wait_for_timeout(550)
+        return p
+
+    def click(p, txt):
+        p.get_by_role("button", name=txt, exact=True).click()
+
+    d = openpage(1360, False)
+    click(d, "Simulate arrival")
+    click(d, "Try camera check-in")
+    expect(d.get_by_role("dialog").get_by_role("alert")).to_be_visible()
+    click(d, "Close")
+    p = openpage()
+    click(p, "Simulate arrival")
+    click(p, "Try camera check-in")
+    click(p, "Take photo")
+    click(p, "Finish practice")
+    expect(p.get_by_text("+25 practice points earned")).to_be_visible()
+    print("Practice passed")
+    click(p, "New ride")
+    p.get_by_placeholder("Salman").fill("A")
+    p.get_by_placeholder("Sunday ride").fill("Test ride")
+    p.get_by_placeholder("Meet-up spot").fill("Kochi")
+    click(p, "Use my GPS")
+    click(p, "Create ride")
+    expect(p.get_by_text("Test ride")).to_be_visible()
+    code = p.locator(".titlebar button").last.inner_text()
+    click(p, "Share my location")
+    click(d, "Join ride")
+    d.get_by_placeholder("Salman").fill("B")
+    d.get_by_placeholder("8-character code").fill(code)
+    d.get_by_role("dialog").get_by_role("button", name="Join ride").click()
+    expect(d.get_by_text("Test ride")).to_be_visible()
+    expect(p.get_by_text("2 riders")).to_be_visible()
+    print("Group passed", p.locator(".details").inner_text())
+    p.get_by_text("Photo check-in", exact=True).wait_for(timeout=30000)
+    click(p, "Photo check-in")
+    click(p, "Take photo")
+    click(p, "Submit check-in")
+    expect(p.get_by_text("+25 ride points earned")).to_be_visible()
+    expect(d.get_by_text("Checked in", exact=True)).to_be_visible()
+    click(p, "Stop sharing")
+    expect(p.get_by_text("Resume sharing")).to_be_visible()
+    click(p, "End ride")
+    click(p, "End for everyone")
+    expect(d.get_by_text("Valparai ride")).to_be_visible()
+    print("Live flow OK")
+    b.close()
