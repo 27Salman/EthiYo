@@ -7,9 +7,10 @@ type Props = {
   target: Point | null;
   riders?: Rider[];
   select?: (p: Point) => void;
+  disconnected?: boolean;
   focus?: number;
 };
-export default function Map({ target, riders, select, focus }: Props) {
+export default function Map({ target, riders, select, focus, disconnected }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pin = useRef(select);
@@ -25,6 +26,8 @@ export default function Map({ target, riders, select, focus }: Props) {
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
         maxZoom: 19,
+        // Identify the site to OSM even under Django's same-origin page policy.
+        referrerPolicy: "strict-origin-when-cross-origin",
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },
@@ -72,15 +75,15 @@ export default function Map({ target, riders, select, focus }: Props) {
       b.textContent = initials(r.name);
       b.style.background = colors[i % 5];
       L.marker([r.lat, r.lng], {
-        title: r.name,
-        opacity: (r.age ?? 0) > 20 ? 0.55 : 1,
+        title: disconnected ? r.name + " (connection lost)" : r.name,
+        opacity: disconnected || r.age === null || r.age > 20 ? 0.55 : 1,
         icon: L.divIcon({ className: "", html: b, iconSize: [36, 36] }),
       }).addTo(layers);
     });
     return () => {
       layers.remove();
     };
-  }, [target, riders]);
+  }, [target, riders, disconnected]);
   useEffect(() => {
     const m = map.current;
     if (!target || !m) return;

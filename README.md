@@ -20,11 +20,21 @@ Use the included repository history. The stable branch is `main`. Work on a shor
 
 Keep local databases, tokens, photos, device logs and virtual environments out of Git.
 
+## Test with real locations
+
+Open [EthiYo](http://localhost:8000/) and choose **New ride**. The initial practice screen uses simulated locations. In **New ride**, the initial map is centered on Kalamassery. It does not locate you automatically. Tap a public meeting spot or select **Use my GPS** to place the shared checkpoint at your current location. Check the orange circle before creating the ride.
+
+Use **Share my location** after joining to send real updates. Two tabs on one device generally report the same position. For a stationary two-device test, connect a phone as described under **Use your Pixel 6a**. For a test away from the laptop, the devices need a shared HTTPS deployment.
+
+If the map shows 403 tiles, check that the browser sends the site origin to OpenStreetMap. Leaflet sets this policy on the tile images only. The local server keeps its same-origin policy for other requests.
+
 ## Show a real two-session ride
 
 1. Pick **New ride**. Give it a name, enter the checkpoint name and tap the map or choose **Use my GPS**. Use a public location you are comfortable sharing. GPS here sets the shared destination. Your own ongoing location sharing is separate.
 2. Choose **Create ride** and copy the eight-character code. In an independent incognito window on the same computer, open the same URL, select **Join ride**, enter a second name and paste the code.
 3. Select **Share my location** on the first device and allow location. Keep the page visible. The server receives a fix roughly every 5 seconds and each client refreshes its group every 3 seconds. The map needs internet. If it fails to load, the roster and GPS button can still work.
+   The roster shows the age and reported accuracy of fresh GPS readings at the last refresh. After 20 seconds the marker fades and arrival expires until a new arrival is confirmed. The server counts from the earlier of capture and receipt, so delayed uploads cannot extend freshness. If a group refresh fails, all rider markers fade until the connection recovers.
+
 4. Test near the checkpoint while stationary. The server requires a sequence of fresh readings over 15 seconds, each with reported accuracy of 50 m or better and distance plus uncertainty within 100 m. Allow 15–30 seconds for the display. If a laptop gets a broad position estimate, use the Pixel instead. Keep clocks synchronized. A stale reading or a long gap cannot establish arrival.
 5. After arrival, **Photo check-in** opens the camera. Review or retake the image, then submit. The other window should show the completed check-in. **Stop sharing** removes your coordinates once the server confirms it. **End ride** on the host deletes all ride records, including points.
 

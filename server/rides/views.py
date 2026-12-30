@@ -92,7 +92,13 @@ def join(request):
 
 
 def age(rider, time):
-    return (time - rider.updated).total_seconds() if rider.updated else None
+    if not rider.updated:
+        return None
+    received_age = (time - rider.updated).total_seconds()
+    if rider.captured is None:
+        return received_age
+    # A delayed upload must not extend freshness. A fast phone clock cannot either.
+    return max(received_age, time.timestamp() - rider.captured / 1000)
 
 
 @api_view(["GET"])
@@ -112,7 +118,7 @@ def group(request):
                 accuracy=r.accuracy,
                 distance=r.distance,
                 age=seconds,
-                arrived=r.arrived,
+                arrived=r.arrived and seconds is not None and seconds <= MAX_GAP,
                 points=r.reward.points if hasattr(r, "reward") else 0,
             )
         )
@@ -163,13 +169,14 @@ def location(request):
         raise ValidationError(
             "Waiting for a newer GPS reading. Try again in a few seconds."
         )
+    previous_age = age(r, time)
     r.captured = data["captured"]
     r.lat, r.lng, r.accuracy = data["lat"], data["lng"], data["accuracy"]
     r.distance = metres(r.lat, r.lng, r.ride.lat, r.ride.lng)
     inside = r.distance + r.accuracy <= RADIUS and r.accuracy <= MAX_ERROR
     if not inside:
         r.entered = None
-    elif not r.entered or age(r, time) > MAX_GAP:
+    elif not r.entered or previous_age is None or previous_age > MAX_GAP:
         r.entered = time
     r.updated = time
     r.arrived = bool(r.entered and time - r.entered >= timedelta(seconds=DWELL))
