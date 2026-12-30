@@ -70,14 +70,14 @@ def write_card(url):
     end = datetime.fromtimestamp(settings.PHONE_END).astimezone().strftime("%H:%M %Z")
     CARD.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RyKoot · Connect your phones</title>
+<title>EthiYo · Connect your phones</title>
 <style>
 body{{font:16px/1.5 system-ui;color:#123d35;background:#eff5ee;text-align:center;margin:3vh auto;padding:12px}}
 main{{background:white;max-width:480px;margin:auto;border-radius:24px;padding:20px 24px}}
 h1{{font-size:24px;margin:6px 0}}p{{margin:8px 0}}a{{color:#165f52;overflow-wrap:anywhere}}
 img{{display:block;margin:auto;width:min(240px,100%)}}
 strong{{display:block;font:700 28px monospace;letter-spacing:1px;background:#e5ffbf;padding:12px;border-radius:12px;margin:10px 0}}
-</style><main><b>RyKoot · Private phone test</b>
+</style><main><b>EthiYo · Private phone test</b>
 <h1>Scan on both phones</h1>
 <img alt="Phone test URL" src="data:image/png;base64,{image}">
 <a href="{url}" rel="noreferrer">{url}</a>
@@ -106,7 +106,7 @@ def run(folder):
         app, host="127.0.0.1", port=PORT, trusted_proxy="127.0.0.1",
         trusted_proxy_headers={"x-forwarded-proto"}, max_request_body_size=2_500_000,
     )
-    name = "rykoot-" + secrets.token_hex(5)
+    name = "ethiyo-" + secrets.token_hex(5)
     with subprocess.Popen(
         [agent_binary(), "http", UPSTREAM, "--inspect=false", "--name=" + name],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -135,7 +135,7 @@ def run(folder):
 
 if __name__ == "__main__":
     try:
-        with tempfile.TemporaryDirectory(prefix="rykoot-phone-") as folder:
+        with tempfile.TemporaryDirectory(prefix="ethiyo-phone-") as folder:
             run(folder)
     except KeyboardInterrupt:
         pass

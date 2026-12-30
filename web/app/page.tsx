@@ -74,7 +74,7 @@ export default function Home() {
     setPanel(p);
   }
   function reset() {
-    sessionStorage.removeItem("rykoot");
+    sessionStorage.removeItem("ethiyo");
     setToken("");
     setLive(null);
     share(false);
@@ -84,7 +84,7 @@ export default function Home() {
     show(null);
   }
   useEffect(() => {
-    setToken(sessionStorage.getItem("rykoot") || "");
+    setToken(sessionStorage.getItem("ethiyo") || "");
   }, []);
   useEffect(() => {
     if (panel) {
@@ -182,7 +182,7 @@ export default function Home() {
           ? { ...values, lat: target!.lat, lng: target!.lng }
           : values,
       );
-      sessionStorage.setItem("rykoot", res.token);
+      sessionStorage.setItem("ethiyo", res.token);
       setToken(res.token);
       show(null);
       setNotice("Opening ride…");
@@ -227,7 +227,7 @@ export default function Home() {
             <span>
               <Mountain size={24} strokeWidth={2.6} />
             </span>
-            RyKoot
+            EthiYo
           </div>
           <div className="flex">
             {live ? (

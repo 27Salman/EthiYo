@@ -1,12 +1,12 @@
-# RyKoot 0.1 • Ride checkpoint pilot
+# EthiYo 0.1 • Ride checkpoint pilot
 
-RyKoot is a working name. This local pilot lets a group share a checkpoint and see arrivals. It is designed for parked testing and a development walkthrough. Never rely on it for emergency coordination or turn-by-turn navigation.
+EthiYo lets a group share a checkpoint and see who has arrived. It is designed for parked testing and a development walkthrough. Never rely on it for emergency coordination or turn-by-turn navigation.
 
 ## Build on Windows with Antigravity
 
 1. Install Git, Node.js 22.12+ or 24 with npm, and Python 3.12 or 3.13 with pip. Open the project folder containing this README in Antigravity.
-2. Run `py -3 start.py` in the terminal. If your Python installation has no py launcher, use `python start.py`. The first run downloads the locked npm packages, builds Next.js on your PC, creates a Python virtual environment, installs the backend, and initializes a local SQLite database.
-3. Open [localhost:8000](http://localhost:8000) in Chrome. Stop the server with Ctrl+C. Press **Simulate arrival** to try the illustrated practice ride. No live position or photo is sent by the practice mode.
+2. Double-click `Start-EthiYo.cmd` or run `py -3 start.py` in the terminal. If your Python installation has no py launcher, use `python start.py`. The first run downloads the locked npm packages, builds Next.js on your PC, creates a Python virtual environment, installs the backend, and initializes a local SQLite database.
+3. Open [EthiYo](http://localhost:8000) in Chrome. Stop the server with Ctrl+C. Press **Simulate arrival** to try the illustrated practice ride. No live position or photo is sent by the practice mode.
 4. After edits run `py -3 start.py --build` to rebuild and serve the frontend, or use the development server described below. The local launcher does not publish or push anything.
 
 ## Git workflow
@@ -22,7 +22,7 @@ Keep local databases, tokens, photos, device logs and virtual environments out o
 
 ## Test with real locations
 
-Open [RyKoot](http://localhost:8000/) and choose **New ride**. The initial practice screen uses simulated locations. In **New ride**, the initial map is centered on Kalamassery. It does not locate you automatically. Tap a public meeting spot or select **Use my GPS** to place the shared checkpoint at your current location. Check the orange circle before creating the ride.
+Open [EthiYo](http://localhost:8000/) and choose **New ride**. The initial practice screen uses simulated locations. In **New ride**, the initial map is centered on Kalamassery. It does not locate you automatically. Tap a public meeting spot or select **Use my GPS** to place the shared checkpoint at your current location. Check the orange circle before creating the ride.
 
 Use **Share my location** after joining to send real updates. Two tabs on one device generally report the same position. For a stationary two-device test, connect a phone as described under **Use your Pixel 6a**. For a test away from the laptop, the devices need a shared HTTPS deployment.
 
@@ -88,7 +88,7 @@ npm ci
 npm run dev
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). Next.js forwards API requests to Django during development. Stop the dev server before running `npm run build` in web to refresh the local static export on port 8000. Run `npm run practice` to regenerate the standalone file. Django runs without automatic reloading, so restart start.py after editing Python.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). Next.js forwards API requests to Django during development. Stop the dev server before running `npm run build` in web to refresh the local static export on port 8000. Run `npm run practice` to regenerate `EthiYo-Practice.html`. Django runs without automatic reloading, so restart start.py after editing Python.
 
 ### Tests
 

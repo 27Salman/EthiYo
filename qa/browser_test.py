@@ -2,10 +2,10 @@ from playwright.sync_api import sync_playwright, expect
 import os
 import re
 
-BASE = "http://127.0.0.1:" + str(int(os.getenv("RYKOOT_TEST_PORT", "8000")))
+BASE = "http://127.0.0.1:" + str(int(os.getenv("ETHIYO_TEST_PORT", "8000")))
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=os.getenv("RYKOOT_CHROMIUM"))
+    b = pw.chromium.launch(executable_path=os.getenv("ETHIYO_CHROMIUM"))
 
     def openpage(w=412, camera=True):
         ctx = b.new_context(

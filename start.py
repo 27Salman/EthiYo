@@ -1,4 +1,4 @@
-"""Run RyKoot from an extracted folder with Python 3.12 or 3.13."""
+"""Run EthiYo from an extracted folder with Python 3.12 or 3.13."""
 
 from pathlib import Path
 import os
@@ -10,7 +10,7 @@ import venv
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 if sys.version_info < (3, 12):
-    sys.exit("Use Python 3.12 or 3.13 to run RyKoot.")
+    sys.exit("Use Python 3.12 or 3.13 to run EthiYo.")
 if not {"--test", "--admin"}.intersection(sys.argv) and (
     "--build" in sys.argv or not (ROOT / "web/out/index.html").is_file()
 ):
