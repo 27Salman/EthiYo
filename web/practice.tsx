@@ -29,7 +29,7 @@ function Practice() {
             <span>
               <Mountain />
             </span>
-            RyKoot
+            EthiYo
           </div>
           <button
             onClick={() => {
