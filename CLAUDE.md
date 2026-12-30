@@ -8,8 +8,9 @@ updates short, explain what a rider will see and give one way to verify the chan
 
 ## Work with the five riders
 
-Run `claude` in the checkout containing this file. In a fresh Claude Code session,
-use `/agents` to check for the five project riders and try one of these prompts.
+In Claude Desktop's Code tab, select Local and open the folder containing this
+file and `.claude`. Start a fresh session and try one of the prompts below.
+The same prompts work when you launch `claude` from this folder in a terminal.
 
 ~~~text
 /ride-review
@@ -23,6 +24,10 @@ Use [the shared ride](.claude/skills/ride-review/SKILL.md) to test an idea befor
 For a conversation, delegate to the named riders, preserve their roles across turns
 and leave space for the user's reply. Rider feedback generates hypotheses. Verify them against
 the code, automated tests and consenting testers. A simulated vote cannot approve work.
+
+For regular Claude Desktop chat, attach [EthiYo-Desktop.txt](docs/EthiYo-Desktop.txt)
+to a chat or add it to an EthiYo project's files. Say "Start the five-rider review."
+One assistant plays all five roles in this version. It needs no terminal or repository access.
 
 ## Start with the checkout
 
