@@ -12,9 +12,10 @@ from rest_framework import serializers as s
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from .models import Meetup, MeetupReply, Ride, Rider, Reward
+from .models import Meetup, MeetupReply, Ride, Rider, Reward, StopPoll, StopVote
 from .regrouping import meetup_state
 from .tracking import MAX_ERROR, MAX_GAP, age, metres, separation, update_split
+from .voting import poll_state, tally
 
 RADIUS, DWELL = 100, 15
 
@@ -48,6 +49,10 @@ class Fix(Coordinates):
 
 class MeetingPoint(Coordinates):
     name = s.CharField(max_length=60)
+
+
+class StopOptions(s.Serializer):
+    stops = MeetingPoint(many=True, min_length=1, max_length=3)
 
 
 def parse(schema, request):
@@ -134,6 +139,8 @@ def group(request):
             riders=riders,
             separation=split,
             meetup=meetup_state(ride, members, me, split, time),
+            poll=poll_state(ride, members, me),
+            breaks=dict(count=sum(r.needs_break for r in members), mine=me.needs_break),
         ),
         headers={"Cache-Control": "no-store"},
     )
@@ -141,11 +148,79 @@ def group(request):
 
 def require_host(rider):
     if not rider.host:
-        raise PermissionDenied("Only the host can manage the meeting point.")
+        raise PermissionDenied("Only the host can do that.")
 
 
 def conflict(message):
     return Response({"detail": message}, status=409)
+
+
+@api_view(["PUT"])
+@transaction.atomic
+def request_break(request):
+    rider = current(request)
+    if not isinstance(request.data, dict) or not isinstance(
+        request.data.get("requested"), bool
+    ):
+        raise ValidationError("Choose whether you need a break.")
+    rider.needs_break = request.data["requested"]
+    rider.save(update_fields=["needs_break"])
+    return Response({})
+
+
+@api_view(["POST"])
+@transaction.atomic
+def start_poll(request):
+    rider = current(request)
+    require_host(rider)
+    ride = rider.ride
+    if hasattr(ride, "stop_poll"):
+        return conflict("Clear the previous vote before starting another.")
+    checkpoint = dict(name=ride.target, lat=ride.lat, lng=ride.lng)
+    stops = [checkpoint, *parse(StopOptions, request)["stops"]]
+    names = {stop["name"].casefold() for stop in stops}
+    pins = {(stop["lat"], stop["lng"]) for stop in stops}
+    if len(names) != len(stops) or len(pins) != len(stops):
+        raise ValidationError("Give each stop a different name and map pin.")
+    poll = StopPoll.objects.create(ride=ride, stops=stops)
+    return Response({"id": poll.pk}, status=201)
+
+
+@api_view(["PUT", "POST", "DELETE"])
+@transaction.atomic
+def manage_poll(request, pk):
+    rider = current(request)
+    poll = getattr(rider.ride, "stop_poll", None)
+    if not poll or poll.pk != pk:
+        return conflict("This vote is no longer current. Refresh the ride.")
+    if request.method != "PUT":
+        require_host(rider)
+    if request.method == "DELETE":
+        poll.delete()
+        return Response({})
+    if poll.result is not None:
+        return conflict("Voting has closed.")
+    if request.method == "PUT":
+        choice = request.data.get("choice") if isinstance(request.data, dict) else None
+        if choice == "abstain":
+            choice = None
+        elif type(choice) is not int or not 0 <= choice < len(poll.stops):
+            raise ValidationError("Choose a listed stop or abstain.")
+        StopVote.objects.update_or_create(
+            poll=poll, rider=rider, defaults={"choice": choice}
+        )
+        return Response({})
+
+    ballots = dict(poll.votes.values_list("rider_id", "choice"))
+    result = tally(poll, ballots, rider.ride.riders.count())
+    if result["pending"]:
+        return conflict("Wait for each rider to vote or abstain.")
+    if result["tied"]:
+        return conflict("The vote is tied. Change a vote or cancel this poll.")
+    poll.result = result
+    poll.save(update_fields=["result"])
+    poll.votes.all().delete()
+    return Response({})
 
 
 @api_view(["POST"])

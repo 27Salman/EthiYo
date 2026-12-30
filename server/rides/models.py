@@ -16,6 +16,7 @@ class Rider(models.Model):
     ride = models.ForeignKey(Ride, on_delete=models.CASCADE, related_name="riders")
     name = models.CharField(max_length=30)
     host = models.BooleanField(default=False)
+    needs_break = models.BooleanField(default=False)
     token_digest = models.CharField(max_length=64, unique=True)
     lat = models.FloatField(null=True)
     lng = models.FloatField(null=True)
@@ -48,3 +49,18 @@ class MeetupReply(models.Model):
     meetup = models.ForeignKey(Meetup, on_delete=models.CASCADE, related_name="replies")
     rider = models.OneToOneField(Rider, on_delete=models.CASCADE)
     reachable = models.BooleanField()
+
+
+class StopPoll(models.Model):
+    ride = models.OneToOneField(Ride, on_delete=models.CASCADE, related_name="stop_poll")
+    # Immutable for this poll. Index zero is always the ride checkpoint.
+    stops = models.JSONField()
+    # Freeze just the final tally so later roster changes cannot alter it.
+    result = models.JSONField(null=True)
+
+
+class StopVote(models.Model):
+    poll = models.ForeignKey(StopPoll, on_delete=models.CASCADE, related_name="votes")
+    rider = models.OneToOneField(Rider, on_delete=models.CASCADE)
+    # A null choice records an explicit abstention. No row means no reply yet.
+    choice = models.PositiveSmallIntegerField(null=True)
