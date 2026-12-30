@@ -41,7 +41,8 @@ following work is split across branches. Recheck after merges.
 | GPS quality | PR #2, `feat/live-tracking` | Show accuracy and age. A delayed reading cannot become fresh just because it arrived now. |
 | Phone tests | PR #3, `feat/phone-testing`, based on #2 | A temporary gated HTTPS test with isolated data. Keep it separate from normal local development. |
 | Separation | PR #4, `feat/separation-detection`, based on #3 | Confirm a sustained split between groups using reliable fixes. A gap on the map is a straight-line distance. |
-| Regrouping | PR #7, `feat/intelligent-regrouping`, based on #4 | Compare the checkpoint with a host-pinned stop. Withhold the recommendation when positions are incomplete or distance ranges overlap. Every current rider must say they can reach it before host confirmation. Photo check-in stays at the checkpoint. |
+| Regrouping | PR #7 merged into `feat/separation-detection` | Compare the checkpoint with a host-pinned stop. Withhold the recommendation when positions are incomplete or distance ranges overlap. Every current rider must say they can reach it before host confirmation. Photo check-in stays at the checkpoint. |
+| Stop voting | PR #8, `feat/stop-voting`, based on #4 | One editable preference or abstention per rider. A tie keeps the poll open. Break requests and meetup consent stay separate from the result. |
 
 ## Product direction
 
@@ -81,8 +82,8 @@ Use these as design questions for the next approved milestone.
    `web` for Next.js. Use `npm.cmd ci` there first on a fresh checkout.
 3. For ride changes, serve with `py -3 start.py --build` and follow the browser
    setup in `README.md`. Run `.venv\Scripts\python.exe qa\browser_test.py` from
-   the root in another terminal. On the regrouping branch, add `--five-riders` for
-   the five-person split and consent scenario. Report real-device testing separately
+   the root in another terminal. On the voting branch, add `--five-riders` for
+   the split, tie, reconnect, changed vote and meetup. Report real-device testing separately
    and only when performed.
 4. Update relevant docs, review the staged diff and use the configured Git identity.
    Push a focused branch, open a PR with checks and limitations, and wait for

@@ -62,6 +62,7 @@ Meera at 460 m. With those fresh samples, the first eligible alert is at 20 s
 after all five report at that time. A poll on its own cannot confirm the split.
 At 115 s the three current positions show that a smaller group is together.
 They cannot prove all five have regrouped. Discuss how the UI should convey this.
-PR #7 tests one temporary meetup with a reply from each rider. A reachability
-reply is separate from a preference vote. Treat voting and offline delivery as
-proposals unless the checkout implements them.
+PR #7 introduced one temporary meetup with a reply from each rider. PR #8 adds
+editable stop preferences, abstention and independent break requests. A vote
+cannot confirm reachability. Check the current branch before describing what
+works. Offline queuing remains a proposal.
