@@ -9,6 +9,8 @@ ride_urls = [
     path("api/start", views.start),
     path("api/join", views.join),
     path("api/group", views.group),
+    path("api/meetup", views.propose_meetup),
+    path("api/meetup/<int:pk>", views.manage_meetup),
     path("api/location", views.location),
     path("api/checkin", views.checkin),
     path("api/leave", views.leave),

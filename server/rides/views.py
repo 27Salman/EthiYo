@@ -12,7 +12,8 @@ from rest_framework import serializers as s
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from .models import Ride, Rider, Reward
+from .models import Meetup, MeetupReply, Ride, Rider, Reward
+from .regrouping import meetup_state
 from .tracking import MAX_ERROR, MAX_GAP, age, metres, separation, update_split
 
 RADIUS, DWELL = 100, 15
@@ -45,6 +46,10 @@ class Fix(Coordinates):
     captured = s.FloatField()
 
 
+class MeetingPoint(Coordinates):
+    name = s.CharField(max_length=60)
+
+
 def parse(schema, request):
     form = schema(data=request.data)
     form.is_valid(raise_exception=True)
@@ -58,7 +63,9 @@ def digest(value):
 def current(request):
     key = request.headers.get("Authorization", "").removeprefix("Bearer ")
     rider = (
-        Rider.objects.select_related("ride").filter(token_digest=digest(key)).first()
+        Rider.objects.select_related("ride__meetup")
+        .filter(token_digest=digest(key))
+        .first()
     )
     if not rider:
         raise PermissionDenied("Ride ended or session unavailable.")
@@ -99,6 +106,7 @@ def group(request):
     time = now()
     riders = []
     members = list(ride.riders.select_related("reward").order_by("id"))
+    split = separation(ride, members, time)
     for r in members:
         seconds = age(r, time)
         riders.append(
@@ -124,10 +132,72 @@ def group(request):
             host=me.host,
             me=me.id,
             riders=riders,
-            separation=separation(ride, members, time),
+            separation=split,
+            meetup=meetup_state(ride, members, me, split, time),
         ),
         headers={"Cache-Control": "no-store"},
     )
+
+
+def require_host(rider):
+    if not rider.host:
+        raise PermissionDenied("Only the host can manage the meeting point.")
+
+
+def conflict(message):
+    return Response({"detail": message}, status=409)
+
+
+@api_view(["POST"])
+@transaction.atomic
+def propose_meetup(request):
+    host = current(request)
+    require_host(host)
+    ride = host.ride
+    point = parse(MeetingPoint, request)
+    if hasattr(ride, "meetup"):
+        return conflict("Clear the existing stop before proposing another.")
+    if not separation(ride, list(ride.riders.all()), now()):
+        return conflict("Wait for a confirmed split before proposing a stop.")
+    meetup = Meetup.objects.create(ride=ride, **point)
+    return Response({"id": meetup.pk}, status=201)
+
+
+@api_view(["PUT", "POST", "DELETE"])
+@transaction.atomic
+def manage_meetup(request, pk):
+    rider = current(request)
+    ride = rider.ride
+    meetup = getattr(ride, "meetup", None)
+    # A delayed response to a previous pin must never apply to its replacement.
+    if not meetup or meetup.pk != pk:
+        return conflict("This stop is no longer current. Check the latest plan.")
+    if request.method != "PUT":
+        require_host(rider)
+    if request.method == "DELETE":
+        meetup.delete()
+        return Response({})
+    if meetup.confirmed:
+        return conflict("The host has already confirmed this meetup.")
+    if request.method == "PUT":
+        if not isinstance(request.data, dict) or not isinstance(
+            request.data.get("reachable"), bool
+        ):
+            raise ValidationError("Choose whether you can reach this stop.")
+        MeetupReply.objects.update_or_create(
+            meetup=meetup, rider=rider, defaults={"reachable": request.data["reachable"]}
+        )
+        return Response({})
+
+    members = list(ride.riders.all())
+    if not separation(ride, members, now()):
+        return conflict("The split is no longer confirmed. Check the ride map.")
+    ready = set(meetup.replies.filter(reachable=True).values_list("rider_id", flat=True))
+    if ready != {r.pk for r in members}:
+        return conflict("Every rider must confirm they can reach this stop.")
+    meetup.confirmed = True
+    meetup.save(update_fields=["confirmed"])
+    return Response({})
 
 
 def erase_location(r):
