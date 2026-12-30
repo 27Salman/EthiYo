@@ -113,6 +113,9 @@ with sync_playwright() as pw:
     expect(d.locator(".compare")).to_have_count(0)
     d.context.set_offline(False)
     expect(d.get_by_text("Proposed meetup")).to_be_visible(timeout=12000)
+    # A long outage requires a fresh, sustained split before the host can confirm.
+    expect(d.locator(".compare")).to_contain_text("reduces the maximum", timeout=35000)
+    print("Regroup plan recovered after disconnect")
     click(d, "I can’t")
     expect(p.locator(".meetup-actions")).to_contain_text("1 can reach it · 1 can’t")
     expect(p.get_by_role("button", name="Confirm meetup")).to_have_count(0)

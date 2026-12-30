@@ -123,9 +123,18 @@ export default function Home() {
       if (!dead) timer = setTimeout(refresh, 3000);
     }
     refresh();
+    // Restart polling immediately after a network change or a suspended tab.
+    // The cleanup below discards any response from the previous polling loop.
+    function resume() {
+      if (!document.hidden) refreshGroup();
+    }
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       dead = true;
       clearTimeout(timer);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
     };
   }, [token, refreshId]);
   useEffect(() => {
@@ -151,10 +160,12 @@ export default function Home() {
     update();
     const id = setInterval(update, 5000);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("online", update);
     return () => {
       dead = true;
       clearInterval(id);
       document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("online", update);
     };
   }, [sharing, token]);
   async function stop() {
