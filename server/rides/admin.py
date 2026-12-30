@@ -5,7 +5,8 @@ from django.db.models import Count, Q
 
 from .models import Ride, Rider
 
-admin.site.site_header = "RyKoot administration"
+admin.site.site_title = "EthiYo"
+admin.site.site_header = "EthiYo administration"
 
 
 class RideSummary(admin.ModelAdmin):

@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright, expect
 import os
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=os.getenv("RYKOOT_CHROMIUM"))
+    b = pw.chromium.launch(executable_path=os.getenv("ETHIYO_CHROMIUM"))
 
     def openpage(w=412, camera=True):
         ctx = b.new_context(
