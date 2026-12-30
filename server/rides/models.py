@@ -32,3 +32,19 @@ class Reward(models.Model):
     rider = models.OneToOneField(Rider, on_delete=models.CASCADE, related_name="reward")
     points = models.PositiveIntegerField(default=25)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class Meetup(models.Model):
+    """One host-pinned stop. A temporary meetup never moves the checkpoint."""
+
+    ride = models.OneToOneField(Ride, on_delete=models.CASCADE)
+    name = models.CharField(max_length=60)
+    lat = models.FloatField()
+    lng = models.FloatField()
+    confirmed = models.BooleanField(default=False)
+
+
+class MeetupReply(models.Model):
+    meetup = models.ForeignKey(Meetup, on_delete=models.CASCADE, related_name="replies")
+    rider = models.OneToOneField(Rider, on_delete=models.CASCADE)
+    reachable = models.BooleanField()

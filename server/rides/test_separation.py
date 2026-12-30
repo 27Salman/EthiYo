@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 from .models import Ride
 
 
-class SeparationTests(APITestCase):
+class RideScenario(APITestCase):
     def setUp(self):
         self.start = now().replace(microsecond=0)
         self.tokens = []
@@ -48,6 +48,8 @@ class SeparationTests(APITestCase):
         for index, offset in enumerate(offsets):
             self.fix(index, second, offset)
 
+
+class SeparationTests(RideScenario):
     def test_two_devices_confirm_and_clear_the_same_warning(self):
         # Both are the same distance from the checkpoint, on opposite sides.
         self.positions(0, -250, 250)
