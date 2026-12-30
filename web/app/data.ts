@@ -1,4 +1,24 @@
 export type Point = { lat: number; lng: number };
+export type Comparison = {
+  checkpoint: number;
+  meetup: number;
+  count: number;
+  result: "checkpoint" | "meetup" | "incomplete" | "uncertain";
+};
+export type Meetup = Point & {
+  id: number;
+  name: string;
+  distance: number | null;
+} & (
+  | { confirmed: true }
+  | {
+      confirmed: false;
+      yes: number;
+      no: number;
+      reply: boolean | null;
+      comparison: Comparison | null;
+    }
+);
 export type Rider = {
   id: number;
   name: string;
@@ -17,6 +37,12 @@ export type Group = Point & {
   me: number;
   host: boolean;
   riders: Rider[];
+  meetup: Meetup | null;
+  separation: {
+    groups: number[][];
+    closest: [number, number];
+    distance: number;
+  } | null;
 };
 export const colors = ["#2365ed", "#0b776c", "#8054bd", "#bf571c", "#59656c"];
 export const initials = (name: string) =>
@@ -40,6 +66,8 @@ export function sample(step: number): Group {
     code: null,
     me: 1,
     host: false,
+    meetup: null,
+    separation: null,
     lat: 10.486,
     lng: 76.97,
     riders: ["Salman", "Arjun", "Maya", "Fahad", "Joel"].map((name, i) => ({
@@ -72,7 +100,8 @@ export async function api(
     body: file ? body : body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),
   });
-  if (res.status === 403) throw Error("Ride ended or session unavailable.");
+  if (res.status === 403 && url === "group")
+    throw Error("Ride ended or session unavailable.");
   const data = await res
     .json()
     .catch(() => ({ detail: "Server unavailable. Retry shortly." }));

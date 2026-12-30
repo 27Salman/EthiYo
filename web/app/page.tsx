@@ -19,6 +19,7 @@ import {
   Navigation,
   Radio,
   Milestone,
+  Split,
 } from "lucide-react";
 import {
   Point,
@@ -33,8 +34,9 @@ import {
 } from "./data";
 import Illustration from "./Illustration";
 import Camera from "./Camera";
+import { Regroup, StopPicker } from "./Regroup";
 const Map = dynamic(() => import("./Map"), { ssr: false });
-type Panel = "start" | "join" | "camera" | "leave" | "info" | null;
+type Panel = "start" | "join" | "camera" | "leave" | "info" | "meetup" | null;
 
 function locationData(p: GeolocationPosition) {
   return {
@@ -51,6 +53,8 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel>(null);
   const [target, setTarget] = useState<Point | null>(null);
   const [focus, setFocus] = useState(0);
+  const [refreshId, setRefreshId] = useState(0);
+  const refreshGroup = () => setRefreshId((id) => id + 1);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, busySet] = useState(false);
@@ -62,6 +66,7 @@ export default function Home() {
   const pendingFix = useRef<Promise<unknown> | null>(null);
   const group = live ?? sample(step);
   const me = group.riders.find((r) => r.id === group.me)!;
+  const split = lost ? null : live?.separation;
   const isFresh = !lost && me.age !== null && me.age <= 20;
   const canCheck = me.arrived && isFresh && (!live || sharing);
   const arrived = group.riders.filter(
@@ -118,11 +123,20 @@ export default function Home() {
       if (!dead) timer = setTimeout(refresh, 3000);
     }
     refresh();
+    // Restart polling immediately after a network change or a suspended tab.
+    // The cleanup below discards any response from the previous polling loop.
+    function resume() {
+      if (!document.hidden) refreshGroup();
+    }
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       dead = true;
       clearTimeout(timer);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
     };
-  }, [token]);
+  }, [token, refreshId]);
   useEffect(() => {
     if (!sharing || !token) return;
     let dead = false,
@@ -146,10 +160,12 @@ export default function Home() {
     update();
     const id = setInterval(update, 5000);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("online", update);
     return () => {
       dead = true;
       clearInterval(id);
       document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("online", update);
     };
   }, [sharing, token]);
   async function stop() {
@@ -290,10 +306,51 @@ export default function Home() {
             </button>
           )}
         </div>
+        {split && (
+          <section className="separation" aria-label="Separation alert">
+            <Split size={22} aria-hidden="true" />
+            <div>
+              <strong role="status">Riders separated</strong>
+              <p>
+                {split.closest.map((id) => group.riders.find((r) => r.id === id)!.name).join(" and ")}
+                {" "}are {dist(split.distance)} apart.
+                {split.groups.flat().length > 2 && (
+                  <> This is the shortest gap between {split.groups.length} groups.</>
+                )}
+                {split.groups.flat().length < group.riders.length && (
+                  <> Only {split.groups.flat().length} of {group.riders.length} positions are reliable.</>
+                )}
+              </p>
+              {!group.meetup && <p>Current meeting point · <b>{group.target}</b></p>}
+            </div>
+            {group.host && !group.meetup && (
+              <button onClick={() => show("meetup")}>
+                <MapPin /> Compare a stop
+              </button>
+            )}
+          </section>
+        )}
+        {live?.meetup && (
+          <Regroup
+            key={live.meetup.id}
+            group={live}
+            stop={live.meetup}
+            token={token}
+            lost={lost}
+            refresh={refreshGroup}
+          />
+        )}
         <div className="grid">
           <section className="map">
             {live ? (
-              <Map target={group} riders={group.riders} focus={focus} disconnected={lost} />
+              <Map
+                target={group}
+                riders={group.riders}
+                focus={focus}
+                disconnected={lost}
+                gap={split?.closest}
+                meetup={group.meetup}
+              />
             ) : (
               <Illustration step={step} riders={group.riders} />
             )}
@@ -408,6 +465,7 @@ export default function Home() {
               </div>
               {group.riders.map((r, i) => {
                 const stale = lost || r.age === null || r.age > 20;
+                const cluster = split?.groups.findIndex((ids) => ids.includes(r.id)) ?? -1;
                 return (
                   <div key={r.id} className="row">
                     <b className="avatar" style={{ background: colors[i % 5] }}>
@@ -415,6 +473,7 @@ export default function Home() {
                     </b>
                     <div className="identity">
                       {r.name} {r.id === group.me && <em>(you)</em>}
+                      {cluster >= 0 && <span className="cluster">Group {cluster + 1}</span>}
                       <small>
                         {r.points
                           ? "Checked in"
@@ -472,6 +531,7 @@ export default function Home() {
                 start: "New ride",
                 join: "Join a ride",
                 camera: "Photo check-in",
+                meetup: "Compare a stop",
                 leave: group.host ? "End this ride?" : "Leave this ride?",
                 info: "About this ride",
               }[panel || "info"]
@@ -575,6 +635,17 @@ export default function Home() {
             </button>
           </form>
         )}
+        {panel === "meetup" && live && (
+          <StopPicker
+            group={live}
+            token={token}
+            lost={lost}
+            refresh={() => {
+              show(null);
+              refreshGroup();
+            }}
+          />
+        )}
         {panel === "camera" && <Camera submit={submit} practice={!live} />}
         {panel === "leave" && (
           <>
@@ -605,7 +676,7 @@ export default function Home() {
         {panel === "info" && (
           <p>
             {live
-              ? "Your group can see your latest shared position. After 20 seconds it is marked stale. Use Stop sharing to remove it. End the ride to delete all data before closing this tab."
+              ? "Your group can see your latest shared position. After 20 seconds it is marked stale. A dashed line marks a sustained gap over 300 m between groups, allowing for GPS accuracy. It shows straight-line distance. Use Stop sharing to remove your position. The host can end the ride to delete all ride data."
               : "Try Simulate arrival to move your marker to the checkpoint. Practice photos stay on this device. Reset clears your practice points. Use New ride for real GPS and a shared checkpoint."}
           </p>
         )}
