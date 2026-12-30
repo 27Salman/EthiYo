@@ -54,6 +54,18 @@ The server connects two riders when their distance is within 300 m plus both rep
 
 Regroup within 300 m and check that the warning clears on the next refresh after the new positions arrive. Also try **Stop sharing** on one phone. A reading older than 20 seconds or with an accuracy radius over 50 m is excluded. Membership changes restart confirmation. A missing warning can mean insufficient GPS data. This feature works in the foreground and sends no background notifications.
 
+## Compare a regroup stop
+
+Run `py -3 start.py --build` once after switching to this branch to apply the migration and rebuild the web app. Use two independent browser sessions or the phone setup above. Keep both testers parked.
+
+1. After **Riders separated** appears, the host selects **Compare a stop**, taps a known public place with parking, enters its name and selects **Share proposed stop**. Everyone sees the teal **M** pin. The orange flag stays at the checkpoint.
+2. Compare the longest straight-line distance to each place. For example, with one rider at the flag and another 450 m away, a public stop halfway between them could reduce the maximum to 225 m. Check road access, detours, parking, fuel or charging separately. EthiYo has no road routing or charger information.
+3. Each rider, including the host, chooses **I can reach it** or **I can’t**. Try declining first. The group sees counts and each rider sees their own answer. A missing or negative reply blocks confirmation. A rider can change their answer before confirmation without sharing GPS.
+4. When everyone currently in the ride can reach the stop and the split is still confirmed, the host can select **Confirm meetup**. New arrivals to the ride then see the confirmed plan. Check-in, points and the 100 m zone still belong to the original flag.
+5. The host can **Withdraw stop** or **End meetup**, then **Clear for everyone**. This removes the stop and replies. A new proposal starts with no replies. Ending or expiring the ride also clears the plan.
+
+For each place the server finds the farthest rider among reliable positions. It compares the largest distance plus GPS error at one place with the largest distance minus GPS error at the other. If those ranges overlap or any rider lacks a reliable fix, it withholds a recommendation. A lost connection pauses actions on that phone. Losing the split pauses comparison and confirmation. Neither automatically cancels a shared pin or proves everyone is together. Replies record reachability at the time of the answer. They cannot prove everyone has seen a later confirmation.
+
 ## Show a real two-session ride
 
 1. Pick **New ride**. Give it a name, enter the checkpoint name and tap the map or choose **Use my GPS**. Use a public location you are comfortable sharing. GPS here sets the shared destination. Your own ongoing location sharing is separate.
@@ -99,6 +111,8 @@ Run `py -3 start.py --test` from the project root for the API tests. Optional br
 .venv\Scripts\python.exe -m playwright install chromium
 .venv\Scripts\python.exe qa\browser_test.py
 ```
+
+For the five-rider regrouping scenario, run `.venv\Scripts\python.exe qa\browser_test.py --five-riders` with the same server. Five isolated browser sessions simulate a 460 m split, a rider declining the stop and a rider turning off GPS. The test checks that the group can agree on a meetup without restoring that rider’s position.
 
 ## Scope and data handling
 

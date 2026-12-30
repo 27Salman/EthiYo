@@ -9,9 +9,12 @@ type Props = {
   select?: (p: Point) => void;
   disconnected?: boolean;
   gap?: [number, number];
+  meetup?: Point | null;
   focus?: number;
 };
-export default function Map({ target, riders, select, focus, disconnected, gap }: Props) {
+export default function Map({
+  target, riders, select, focus, disconnected, gap, meetup,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pin = useRef(select);
@@ -62,6 +65,8 @@ export default function Map({ target, riders, select, focus, disconnected, gap }
       fillOpacity: 0.15,
     }).addTo(layers);
     L.marker(p, {
+      title: "Checkpoint",
+      interactive: !select,
       icon: L.divIcon({
         className: "flagpin",
         html: "⚑",
@@ -69,6 +74,20 @@ export default function Map({ target, riders, select, focus, disconnected, gap }
         iconAnchor: [17, 34],
       }),
     }).addTo(layers);
+    if (meetup) {
+      L.marker([meetup.lat, meetup.lng], {
+        title: "Meetup",
+        zIndexOffset: 1000,
+        interactive: false,
+        opacity: disconnected ? 0.55 : 1,
+        icon: L.divIcon({
+          className: "meetup-pin",
+          html: "<span>M</span>",
+          iconSize: [34, 34],
+          iconAnchor: [17, 38],
+        }),
+      }).addTo(layers);
+    }
     if (gap && riders) {
       const ends = riders.filter((r) => gap.includes(r.id));
       if (ends.length === 2) {
@@ -89,6 +108,7 @@ export default function Map({ target, riders, select, focus, disconnected, gap }
       b.textContent = initials(r.name);
       b.style.background = colors[i % 5];
       L.marker([r.lat, r.lng], {
+        interactive: !select,
         title: disconnected ? r.name + " (connection lost)" : r.name,
         opacity: disconnected || r.age === null || r.age > 20 ? 0.55 : 1,
         icon: L.divIcon({ className: "", html: b, iconSize: [36, 36] }),
@@ -97,11 +117,12 @@ export default function Map({ target, riders, select, focus, disconnected, gap }
     return () => {
       layers.remove();
     };
-  }, [target, riders, disconnected, gap]);
+  }, [target, riders, disconnected, gap, meetup, select]);
   useEffect(() => {
     const m = map.current;
     if (!target || !m) return;
     const points: L.LatLngExpression[] = [[target.lat, target.lng]];
+    if (meetup && !select) points.push([meetup.lat, meetup.lng]);
     riders?.forEach((r) => {
       if (r.lat !== null && r.lng !== null) points.push([r.lat, r.lng]);
     });
@@ -114,6 +135,8 @@ export default function Map({ target, riders, select, focus, disconnected, gap }
     focus,
     target?.lat,
     target?.lng,
+    select ? undefined : meetup?.lat,
+    select ? undefined : meetup?.lng,
     Boolean(gap),
     riders?.filter((r) => r.lat !== null).length,
   ]);

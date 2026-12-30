@@ -34,8 +34,9 @@ import {
 } from "./data";
 import Illustration from "./Illustration";
 import Camera from "./Camera";
+import { Regroup, StopPicker } from "./Regroup";
 const Map = dynamic(() => import("./Map"), { ssr: false });
-type Panel = "start" | "join" | "camera" | "leave" | "info" | null;
+type Panel = "start" | "join" | "camera" | "leave" | "info" | "meetup" | null;
 
 function locationData(p: GeolocationPosition) {
   return {
@@ -52,6 +53,8 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel>(null);
   const [target, setTarget] = useState<Point | null>(null);
   const [focus, setFocus] = useState(0);
+  const [refreshId, setRefreshId] = useState(0);
+  const refreshGroup = () => setRefreshId((id) => id + 1);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, busySet] = useState(false);
@@ -124,7 +127,7 @@ export default function Home() {
       dead = true;
       clearTimeout(timer);
     };
-  }, [token]);
+  }, [token, refreshId]);
   useEffect(() => {
     if (!sharing || !token) return;
     let dead = false,
@@ -303,9 +306,28 @@ export default function Home() {
                 {split.groups.flat().length > 2 && (
                   <> This is the shortest gap between {split.groups.length} groups.</>
                 )}
+                {split.groups.flat().length < group.riders.length && (
+                  <> Only {split.groups.flat().length} of {group.riders.length} positions are reliable.</>
+                )}
               </p>
+              {!group.meetup && <p>Current meeting point · <b>{group.target}</b></p>}
             </div>
+            {group.host && !group.meetup && (
+              <button onClick={() => show("meetup")}>
+                <MapPin /> Compare a stop
+              </button>
+            )}
           </section>
+        )}
+        {live?.meetup && (
+          <Regroup
+            key={live.meetup.id}
+            group={live}
+            stop={live.meetup}
+            token={token}
+            lost={lost}
+            refresh={refreshGroup}
+          />
         )}
         <div className="grid">
           <section className="map">
@@ -316,6 +338,7 @@ export default function Home() {
                 focus={focus}
                 disconnected={lost}
                 gap={split?.closest}
+                meetup={group.meetup}
               />
             ) : (
               <Illustration step={step} riders={group.riders} />
@@ -497,6 +520,7 @@ export default function Home() {
                 start: "New ride",
                 join: "Join a ride",
                 camera: "Photo check-in",
+                meetup: "Compare a stop",
                 leave: group.host ? "End this ride?" : "Leave this ride?",
                 info: "About this ride",
               }[panel || "info"]
@@ -599,6 +623,17 @@ export default function Home() {
               <ArrowRight />
             </button>
           </form>
+        )}
+        {panel === "meetup" && live && (
+          <StopPicker
+            group={live}
+            token={token}
+            lost={lost}
+            refresh={() => {
+              show(null);
+              refreshGroup();
+            }}
+          />
         )}
         {panel === "camera" && <Camera submit={submit} practice={!live} />}
         {panel === "leave" && (
