@@ -10,7 +10,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 
-COOKIE = "__Host-rykoot-test"
+COOKIE = "__Host-ethiyo-test"
 
 
 @never_cache

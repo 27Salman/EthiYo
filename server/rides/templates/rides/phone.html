@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RyKoot · Phone test</title>
+  <title>EthiYo · Phone test</title>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; padding: 24px; min-height: 100svh; display:grid; place-items:center;
@@ -23,7 +23,7 @@
 </head>
 <body>
   <main>
-    <b>RyKoot</b>
+    <b>EthiYo</b>
     <h1>Join the phone test</h1>
     <p>Enter the 12 digits shown on the laptop. You’ll use a separate ride code to join your group.</p>
     <form method="post" action="/">
@@ -31,7 +31,7 @@
       <label for="code">Test access code</label>
       <input id="code" name="code" type="password" inputmode="numeric" autocomplete="one-time-code" required maxlength="14">
       {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-      <button>Open RyKoot</button>
+      <button>Open EthiYo</button>
     </form>
     <small>Location sharing starts only when you turn it on. Test traffic passes through ngrok. Anyone in your ride can see shared positions.</small>
   </main>

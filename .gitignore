@@ -8,7 +8,7 @@ web/.next/
 web/out/
 web/next-env.d.ts
 *.tsbuildinfo
-/RyKoot-Practice.html
+/EthiYo-Practice.html
 .vscode/
 .idea/
 .DS_Store
