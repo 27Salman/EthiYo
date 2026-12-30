@@ -1,4 +1,16 @@
 export type Point = { lat: number; lng: number };
+export type StopPoll = {
+  id: number;
+  stops: (Point & { name: string })[];
+  closed: boolean;
+  counts: number[];
+  total: number;
+  pending: number;
+  abstained: number;
+  tied: boolean;
+  winner: number | null;
+  mine: number | "abstain" | null;
+};
 export type Comparison = {
   checkpoint: number;
   meetup: number;
@@ -38,6 +50,8 @@ export type Group = Point & {
   host: boolean;
   riders: Rider[];
   meetup: Meetup | null;
+  poll: StopPoll | null;
+  breaks: { count: number; mine: boolean };
   separation: {
     groups: number[][];
     closest: [number, number];
@@ -67,6 +81,8 @@ export function sample(step: number): Group {
     me: 1,
     host: false,
     meetup: null,
+    poll: null,
+    breaks: { count: 0, mine: false },
     separation: null,
     lat: 10.486,
     lng: 76.97,
