@@ -41,6 +41,7 @@ following work is split across branches. Recheck after merges.
 | GPS quality | PR #2, `feat/live-tracking` | Show accuracy and age. A delayed reading cannot become fresh just because it arrived now. |
 | Phone tests | PR #3, `feat/phone-testing`, based on #2 | A temporary gated HTTPS test with isolated data. Keep it separate from normal local development. |
 | Separation | PR #4, `feat/separation-detection`, based on #3 | Confirm a sustained split between groups using reliable fixes. A gap on the map is a straight-line distance. |
+| Regrouping | PR #7, `feat/intelligent-regrouping`, based on #4 | Compare the checkpoint with a host-pinned stop. Withhold the recommendation when positions are incomplete or distance ranges overlap. Every current rider must say they can reach it before host confirmation. Photo check-in stays at the checkpoint. |
 
 ## Product direction
 
@@ -49,8 +50,8 @@ Use these as design questions for the next approved milestone.
 - **Live tracking and separation.** Can riders distinguish a real split from missing
   data, drift, intentional privacy or a locked phone? Silence alone says nothing about safety.
 - **Intelligent regrouping.** Can both groups reach a proposed public meeting point?
-  Account for stops, access, detours and range. Explain uncertainty. Let people confirm
-  before replacing an agreed checkpoint. A geometric midpoint may be inaccessible.
+  The first version compares the longest straight-line distance. Riders must check
+  road access, parking, detours and range. A geometric midpoint may be inaccessible.
 - **Stop voting.** Distinguish a preference from a necessary break. Explore ties,
   abstentions, late replies and a rider who cannot reach the winning stop.
 - **Offline coordination.** Explore showing the last agreed plan with its age, marking
@@ -80,8 +81,9 @@ Use these as design questions for the next approved milestone.
    `web` for Next.js. Use `npm.cmd ci` there first on a fresh checkout.
 3. For ride changes, serve with `py -3 start.py --build` and follow the browser
    setup in `README.md`. Run `.venv\Scripts\python.exe qa\browser_test.py` from
-   the root in another terminal. This exercises simulated riders. Report real-device
-   testing separately and only when performed.
+   the root in another terminal. On the regrouping branch, add `--five-riders` for
+   the five-person split and consent scenario. Report real-device testing separately
+   and only when performed.
 4. Update relevant docs, review the staged diff and use the configured Git identity.
    Push a focused branch, open a PR with checks and limitations, and wait for
    Salman's approval to merge. Avoid force pushes.

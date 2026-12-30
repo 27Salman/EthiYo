@@ -80,10 +80,19 @@ location sharing, an interactive Leaflet map with OpenStreetMap tiles, a roster,
 arrival detection and photo check-in. Practice mode uses simulated positions.
 The frontend is Next.js and TypeScript. The API uses Django and SQLite.
 
-At handoff, PR #2 covers GPS freshness, #3 covers temporary phone testing and
-#4 covers sustained separation. Verify current branches before claiming what
-has shipped. Explore intelligent regrouping, stop voting and offline coordination
-as future features. Any new policy is a proposal until I approve it.
+At handoff, PR #2 covers GPS freshness, #3 covers temporary phone testing,
+#4 covers sustained separation and #7 covers intelligent regrouping. Check
+which branches have merged before describing anything as shipped.
+
+PR #7 on feat/intelligent-regrouping compares the original checkpoint with one
+host-pinned stop. It compares the longest straight-line distance, accounts for
+GPS error and withholds a recommendation if any rider lacks a reliable fix.
+The host can confirm a temporary meetup during a split only after every current
+rider says they can reach it. Photo check-in stays at the original checkpoint.
+
+Next, explore stop voting and then offline coordination. A rider saying they
+can reach a place tells us nothing about whether they prefer it. Keep those
+decisions separate. Any new policy is a proposal until I approve it.
 
 Use these principles when evaluating a change.
 
