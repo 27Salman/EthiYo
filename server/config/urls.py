@@ -5,16 +5,20 @@ from django.urls import path, re_path
 from django.views.static import serve
 from rides import views
 
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    # Only serve the bundled admin assets on this local development server.
-    re_path(r"^static/(?P<path>admin/.+)$", serve_static, {"insecure": True}),
+ride_urls = [
     path("api/start", views.start),
     path("api/join", views.join),
     path("api/group", views.group),
     path("api/location", views.location),
     path("api/checkin", views.checkin),
     path("api/leave", views.leave),
+]
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    # Only serve the bundled admin assets on this local development server.
+    re_path(r"^static/(?P<path>admin/.+)$", serve_static, {"insecure": True}),
+    *ride_urls,
     path("", serve, {"path": "index.html", "document_root": settings.WEB}),
     re_path(r"^(?P<path>(?!api/).+)$", serve, {"document_root": settings.WEB}),
 ]

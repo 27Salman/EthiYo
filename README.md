@@ -7,7 +7,7 @@ EthiYo lets a group share a checkpoint and see who has arrived. It is designed f
 1. Install Git, Node.js 22.12+ or 24 with npm, and Python 3.12 or 3.13 with pip. Open the project folder containing this README in Antigravity.
 2. Double-click `Start-EthiYo.cmd` or run `py -3 start.py` in the terminal. If your Python installation has no py launcher, use `python start.py`. The first run downloads the locked npm packages, builds Next.js on your PC, creates a Python virtual environment, installs the backend, and initializes a local SQLite database.
 3. Open [EthiYo](http://localhost:8000) in Chrome. Stop the server with Ctrl+C. Press **Simulate arrival** to try the illustrated practice ride. No live position or photo is sent by the practice mode.
-4. After edits run `py -3 start.py --build` to rebuild and serve the frontend, or use the development server described below. The scripts do not publish or push anything.
+4. After edits run `py -3 start.py --build` to rebuild and serve the frontend, or use the development server described below. The local launcher does not publish or push anything.
 
 ## Git workflow
 
@@ -27,6 +27,24 @@ Open [EthiYo](http://localhost:8000/) and choose **New ride**. The initial pract
 Use **Share my location** after joining to send real updates. Two tabs on one device generally report the same position. For a stationary two-device test, connect a phone as described under **Use your Pixel 6a**. For a test away from the laptop, the devices need a shared HTTPS deployment.
 
 If the map shows 403 tiles, check that the browser sends the site origin to OpenStreetMap. Leaflet sets this policy on the tile images only. The local server keeps its same-origin policy for other requests.
+
+## Two phones over HTTPS
+
+Use the optional test launcher for a short ride with trusted testers. Finish the Windows setup first and configure the [ngrok agent](https://ngrok.com/docs/gateway/agent/cli) on this computer. Leave ports 4040 and 8173 available. Never forward port 8000 or the local admin.
+
+From the repository root in PowerShell, install the optional packages once and start a session.
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r server/requirements-phone.txt
+.venv\Scripts\python.exe server/phone_test.py
+```
+
+1. Keep the laptop awake and online. Open `.venv/phone-test.html` on the laptop. Scan the QR code on each phone, or type the HTTPS address. If ngrok shows a [visitor notice](https://ngrok.com/docs/pricing-limits/free-plan-limits), verify that the address matches the card.
+2. Enter the 12-digit test access code from the card on both phones. Keep the code private. Use **New ride** on the first phone and **Join ride** on the second with the separate eight-character ride code. Both phones must use the same HTTPS site.
+3. While parked, select **Share my location** on both phones. Allow location only when ready. Keep both tabs visible. Compare the two crew lists, test arrival, and verify that **Stop sharing** removes a marker on the other phone.
+4. Use **End ride** when finished. Press Ctrl+C in the launcher or remove the generated access card to stop the session early. A session lasts up to two hours. Launch again for a fresh code. Close old test tabs first.
+
+The test uses Waitress on loopback and a separate temporary SQLite database removed on normal shutdown. An interrupted shutdown can leave temporary files behind. Only the access form is public. The client and ride API require a secure session cookie. Admin and demo routes are excluded. The ngrok agent runs with local inspection disabled. [ngrok terminates HTTPS](https://ngrok.com/docs/gateway/endpoints/http) and processes traffic, including any GPS readings and photos you submit. Use test names and public checkpoints. Service quotas apply.
 
 ## Show a real two-session ride
 
@@ -81,7 +99,7 @@ Run `py -3 start.py --test` from the project root for the API tests. Optional br
 - Only the latest position per participant is stored in server/rides.sqlite3. If you just close the tab, the last position may remain. Stop sharing or end the ride before closing. Abandoned rides expire after 12 hours and are deleted on the next API request. Leaving deletes that participant and their points. Points have no monetary value.
 - The server checks freshness and image decodability. It does not verify the scene in a photo, detect forged coordinates or prevent one person joining under another identity. Photo bytes are discarded after validation. The app does not build a gallery.
 - Live tiles come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Map requests reveal the viewed area to the provider. Respect its [tile policy](https://operations.osmfoundation.org/policies/tiles/). No prefetching or bulk offline downloads. The demo route is an illustration and has no navigational accuracy.
-- Software notices are included under notices. The project runs locally. No deployment or brand registration has been made.
+- Software notices are included under notices. The regular pilot runs locally. Only the optional phone launcher creates an external test endpoint.
 
 ## Platform administration
 
