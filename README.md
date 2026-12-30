@@ -54,6 +54,17 @@ The server connects two riders when their distance is within 300 m plus both rep
 
 Regroup within 300 m and check that the warning clears on the next refresh after the new positions arrive. Also try **Stop sharing** on one phone. A reading older than 20 seconds or with an accuracy radius over 50 m is excluded. Membership changes restart confirmation. A missing warning can mean insufficient GPS data. This feature works in the foreground and sends no background notifications.
 
+## Vote on the next stop
+
+After switching to this branch, run `py -3 start.py --build` to apply migrations and rebuild the site. Use **New ride** and **Join ride** in separate sessions. Vote while parked. Voting works without sharing GPS and does not depend on a separation alert.
+
+1. The host selects **Start stop vote**. The original checkpoint is always a choice. Tap a known public stop on the map and name it. Use **Add stop** for up to three alternatives, then **Open vote**. Each number on the ballot matches a purple map pin.
+2. Everyone, including the host, selects one stop or **Abstain**. Selecting a different answer replaces the previous one. Each rider sees their own selection and the group totals. A disconnected phone shows the last known vote and must reconnect before answering.
+3. **Close vote** becomes available to the host when everyone currently in the ride has answered and there is a single leader. The most votes wins. A tie stays open for changed votes or cancellation. If everyone abstains, closing records no preference. Joining or leaving affects an open vote. Closing freezes the totals and deletes individual ballots.
+4. A winner records a preference. The checkpoint and any existing meetup stay in place. During a confirmed split with no current meetup, the host can select **Propose as meetup** for a winning alternative. Everyone must still confirm they can reach it. **Clear result** removes the poll and its pins without removing a proposed meetup.
+
+**Request a break** works independently, even without an open poll. The group sees a count, without names or reasons. **Clear my request** clears only your own request. A vote cannot dismiss it. Like the roster, these updates need a connection and a visible tab.
+
 ## Compare a regroup stop
 
 Run `py -3 start.py --build` once after switching to this branch to apply the migration and rebuild the web app. Use two independent browser sessions or the phone setup above. Keep both testers parked.
@@ -112,7 +123,7 @@ Run `py -3 start.py --test` from the project root for the API tests. Optional br
 .venv\Scripts\python.exe qa\browser_test.py
 ```
 
-For the five-rider regrouping scenario, run `.venv\Scripts\python.exe qa\browser_test.py --five-riders` with the same server. Five isolated browser sessions simulate a 460 m split, a rider declining the stop and a rider turning off GPS. The test checks that the group can agree on a meetup without restoring that rider’s position.
+For the five-rider voting and regrouping scenario, run `.venv\Scripts\python.exe qa\browser_test.py --five-riders` with the same server. Five isolated browser sessions simulate a 460 m split. Meera requests a break and abstains. Zoya reconnects and creates a 2–2 tie. Meera changes her vote, giving Hill Café a 3–2 win. Her break request remains active. Zoya can still decline the proposed meetup and Kiran can keep GPS off.
 
 ## Scope and data handling
 

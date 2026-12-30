@@ -1,0 +1,136 @@
+.stop-tools {
+  margin-bottom: 16px;
+}
+.break-bar,
+.draft-tabs,
+.ballot-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.break-bar button,
+.draft-tabs button {
+  font-size: 13px;
+  padding: 0 13px;
+}
+.break-bar [role="status"] {
+  margin: 0 auto 0 0;
+  background: #fff1ce;
+  border: 1px solid #f6d692;
+  border-radius: 10px;
+  padding: 9px 14px;
+  color: #723007;
+}
+.ballot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 1.4fr) minmax(202px, 0.65fr);
+  gap: 24px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.ballot h3 {
+  margin-top: 7px;
+  font-size: 21px;
+}
+.ballot [role="status"] {
+  font-weight: 750;
+  margin: 5px 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.ballot small {
+  line-height: 1.5;
+}
+.ballot-options {
+  display: grid;
+  gap: 8px;
+}
+.ballot-choice {
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  min-height: 48px;
+  gap: 9px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.ballot-choice i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #369183;
+}
+.vote-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.ballot-choice:disabled {
+  opacity: 1;
+}
+.ballot button[aria-pressed="true"],
+.draft-tabs button[aria-pressed="true"],
+.ballot-choice[data-winner="true"] {
+  background: #e7f6ed;
+  border-color: #178374;
+}
+.stop-key,
+.vote-pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  color: white;
+  background: #5d51ae;
+  font-size: 13px;
+  font-weight: 850;
+}
+.ballot-choice:first-child .stop-key {
+  background: #ce4e18;
+}
+.vote-pin {
+  border: 2px solid white;
+  box-shadow: 0 2px 8px #0003;
+}
+.ballot-controls {
+  justify-content: center;
+}
+.ballot-controls > button {
+  width: 100%;
+}
+.ballot-controls .link {
+  min-height: 36px;
+}
+.ballot-controls:empty {
+  display: none;
+}
+.draft-tabs button {
+  padding: 0 10px;
+  gap: 4px;
+}
+@media (max-width: 860px) {
+  .ballot {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 14px;
+  }
+  .break-bar [role="status"] {
+    width: 100%;
+  }
+  .ballot-controls > button,
+  .break-bar button {
+    flex: 1 0 auto;
+    width: auto;
+    font-size: 13px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+}

@@ -35,8 +35,9 @@ import {
 import Illustration from "./Illustration";
 import Camera from "./Camera";
 import { Regroup, StopPicker } from "./Regroup";
+import { NewPoll, StopVoting } from "./StopVoting";
 const Map = dynamic(() => import("./Map"), { ssr: false });
-type Panel = "start" | "join" | "camera" | "leave" | "info" | "meetup" | null;
+type Panel = "start" | "join" | "camera" | "leave" | "info" | "meetup" | "poll" | null;
 
 function locationData(p: GeolocationPosition) {
   return {
@@ -330,6 +331,15 @@ export default function Home() {
             )}
           </section>
         )}
+        {live && (
+          <StopVoting
+            group={live}
+            token={token}
+            lost={lost}
+            refresh={refreshGroup}
+            start={() => show("poll")}
+          />
+        )}
         {live?.meetup && (
           <Regroup
             key={live.meetup.id}
@@ -350,6 +360,7 @@ export default function Home() {
                 disconnected={lost}
                 gap={split?.closest}
                 meetup={group.meetup}
+                stops={group.poll?.stops.slice(1)}
               />
             ) : (
               <Illustration step={step} riders={group.riders} />
@@ -532,6 +543,7 @@ export default function Home() {
                 join: "Join a ride",
                 camera: "Photo check-in",
                 meetup: "Compare a stop",
+                poll: "Start a stop vote",
                 leave: group.host ? "End this ride?" : "Leave this ride?",
                 info: "About this ride",
               }[panel || "info"]
@@ -634,6 +646,17 @@ export default function Home() {
               <ArrowRight />
             </button>
           </form>
+        )}
+        {panel === "poll" && live && (
+          <NewPoll
+            group={live}
+            token={token}
+            lost={lost}
+            refresh={() => {
+              show(null);
+              refreshGroup();
+            }}
+          />
         )}
         {panel === "meetup" && live && (
           <StopPicker

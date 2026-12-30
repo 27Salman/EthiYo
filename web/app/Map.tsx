@@ -10,10 +10,11 @@ type Props = {
   disconnected?: boolean;
   gap?: [number, number];
   meetup?: Point | null;
+  stops?: (Point | null)[];
   focus?: number;
 };
 export default function Map({
-  target, riders, select, focus, disconnected, gap, meetup,
+  target, riders, select, focus, disconnected, gap, meetup, stops,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -74,6 +75,21 @@ export default function Map({
         iconAnchor: [17, 34],
       }),
     }).addTo(layers);
+    stops?.forEach((stop, i) => {
+      if (!stop || (stop.lat === meetup?.lat && stop.lng === meetup?.lng)) return;
+      L.marker([stop.lat, stop.lng], {
+        title: "Stop " + (i + 1),
+        interactive: false,
+        zIndexOffset: 500,
+        opacity: disconnected ? 0.55 : 1,
+        icon: L.divIcon({
+          className: "vote-pin",
+          html: String(i + 1),
+          iconSize: [29, 29],
+          iconAnchor: [14, 32],
+        }),
+      }).addTo(layers);
+    });
     if (meetup) {
       L.marker([meetup.lat, meetup.lng], {
         title: "Meetup",
@@ -117,12 +133,15 @@ export default function Map({
     return () => {
       layers.remove();
     };
-  }, [target, riders, disconnected, gap, meetup, select]);
+  }, [target, riders, disconnected, gap, meetup, select, stops]);
   useEffect(() => {
     const m = map.current;
     if (!target || !m) return;
     const points: L.LatLngExpression[] = [[target.lat, target.lng]];
     if (meetup && !select) points.push([meetup.lat, meetup.lng]);
+    if (!select) stops?.forEach((p) => {
+      if (p) points.push([p.lat, p.lng]);
+    });
     riders?.forEach((r) => {
       if (r.lat !== null && r.lng !== null) points.push([r.lat, r.lng]);
     });
@@ -137,6 +156,7 @@ export default function Map({
     target?.lng,
     select ? undefined : meetup?.lat,
     select ? undefined : meetup?.lng,
+    select ? undefined : JSON.stringify(stops),
     Boolean(gap),
     riders?.filter((r) => r.lat !== null).length,
   ]);

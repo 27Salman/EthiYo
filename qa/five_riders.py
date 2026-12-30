@@ -3,6 +3,76 @@
 from playwright.sync_api import expect
 
 
+def open_vote(host, click):
+    click(host, "Start stop vote")
+    dialog = host.get_by_role("dialog")
+    picker = dialog.locator(".poll-picker .leafmap")
+    expect(picker.locator(".bike")).to_have_count(5)
+    picker.click()
+    dialog.get_by_label("Stop 1 name").fill("Hill Café")
+    click(dialog, "Add stop")
+    picker.click(position={"x": 90, "y": 130})
+    dialog.get_by_label("Stop 2 name").fill("Fuel station")
+    expect(picker.locator(".vote-pin")).to_have_count(2)
+    click(dialog, "Open vote")
+    expect(dialog).not_to_be_visible()
+
+
+def vote_on_stop(tabs, click):
+    host, meera, zoya = tabs["Asha"], tabs["Meera"], tabs["Zoya"]
+    expect(meera.get_by_role("button", name="Start stop vote")).to_have_count(0)
+    click(meera, "Request a break")
+    expect(host.locator(".break-bar")).to_contain_text("1 rider needs a break")
+    open_vote(host, click)
+    for tab in tabs.values():
+        expect(tab.locator(".ballot")).to_contain_text("0 of 5 responded", timeout=12000)
+        expect(tab.locator(".map .vote-pin")).to_have_count(2)
+        assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print("Five riders saw the same three choices and Meera requested a break")
+
+    zoya.context.set_offline(True)
+    expect(zoya.locator(".ballot")).to_contain_text("Last known vote", timeout=15000)
+    expect(zoya.get_by_role("button", name="Vote for River Gate")).to_be_disabled()
+    click(host, "Vote for Hill Café")
+    click(tabs["Nikhil"], "Vote for Hill Café")
+    click(meera, "Abstain")
+    click(tabs["Kiran"], "Vote for River Gate")
+    close = host.get_by_role("button", name="Close vote")
+    expect(host.locator(".ballot")).to_contain_text("4 of 5 responded · 1 abstained")
+    expect(close).to_be_disabled()
+
+    zoya.context.set_offline(False)
+    expect(zoya.locator(".ballot")).to_contain_text("4 of 5 responded", timeout=15000)
+    click(zoya, "Vote for River Gate")
+    for tab in tabs.values():
+        expect(tab.locator(".ballot h3")).to_have_text("Tied vote", timeout=12000)
+        expect(tab.locator(".ballot-choice")).to_contain_text(["2 votes", "2 votes", "0 votes"])
+    expect(close).to_be_disabled()
+    print("Zoya reconnected. The 2–2 tie with one abstention blocked closure.")
+
+    click(meera, "Vote for Hill Café")
+    expect(host.locator(".ballot")).to_contain_text("5 of 5 responded · 0 abstained")
+    click(host, "Close vote")
+    for tab in tabs.values():
+        expect(tab.locator(".ballot h3")).to_have_text("Hill Café", timeout=12000)
+        expect(tab.locator(".ballot-choice")).to_contain_text(["2 votes", "3 votes", "0 votes"])
+        expect(tab.locator(".details h2")).to_have_text("River Gate")
+        expect(tab.locator(".map .meetup-pin")).to_have_count(0)
+        expect(tab.locator(".break-bar")).to_contain_text("1 rider needs a break")
+        assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print("All five saw Hill Café win 3–2. The checkpoint and break request stayed intact.")
+    click(meera, "Clear my request")
+    expect(host.locator(".break-bar")).not_to_contain_text("needs a break")
+    expect(host.get_by_role("button", name="Propose as meetup")).to_be_visible(timeout=40000)
+    click(host, "Propose as meetup")
+    expect(host.locator(".regroup h3")).to_have_text("Hill Café")
+    click(host, "Clear result")
+    click(host, "Remove poll")
+    for tab in tabs.values():
+        expect(tab.locator(".ballot")).to_have_count(0, timeout=12000)
+        expect(tab.locator(".regroup h3")).to_have_text("Hill Café")
+
+
 def review_meetup(openpage, click):
     # Name, metres north of the checkpoint and viewport width in pixels.
     crew = [
@@ -34,12 +104,7 @@ def review_meetup(openpage, click):
 
     host, kiran, zoya = tabs["Asha"], tabs["Kiran"], tabs["Zoya"]
     expect(host.locator(".separation")).to_contain_text("460 m apart", timeout=42000)
-    click(host, "Compare a stop")
-    picker = host.locator(".stop-picker .leafmap")
-    expect(picker.locator(".bike")).to_have_count(5)
-    picker.click()
-    host.get_by_label("Stop name").fill("Lot A")
-    click(host, "Share proposed stop")
+    vote_on_stop(tabs, click)
     for tab in tabs.values():
         expect(tab.locator(".regroup")).to_contain_text("5 pending", timeout=15000)
         expect(tab.locator(".compare")).to_contain_text("reduces the maximum")
