@@ -4,6 +4,16 @@
 *.sqlite3*
 *.pyc
 web/node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
+mobile/coverage/
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.mobileprovision
 web/.next/
 web/out/
 web/next-env.d.ts
