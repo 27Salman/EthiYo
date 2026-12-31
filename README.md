@@ -1,10 +1,14 @@
-# EthiYo 0.1 • Ride checkpoint pilot
+# EthiYo 0.1 • Group rides
 
-EthiYo lets a group share a checkpoint and see who has arrived. It is designed for parked testing and a development walkthrough. Never rely on it for emergency coordination or turn-by-turn navigation.
+EthiYo helps motorcycle and scooter riders check who is nearby, detect a split and agree on a reachable stop. The pilot is for parked testing. Never rely on it for emergency coordination or turn-by-turn navigation.
+
+**Continuing development?** Start with the [Claude Desktop walkthrough](docs/CLAUDE_DESKTOP.md), [project state and next check](docs/PROJECT_STATE.md) and [development instructions](CLAUDE.md). The mobile handoff includes the five fictional rider profiles.
 
 ## Mobile app
 
 The primary rider app lives in [mobile/](mobile/README.md). It uses React Native and Expo for Android and iOS, with the same Django ride API. To try it on a phone, run `Start-EthiYo-Mobile.cmd` on a trusted private network and scan the QR code with a compatible version of Expo Go. Test rides use a temporary database. [Phone setup and five-rider test](mobile/README.md).
+
+For the Android emulator follow the [Pixel 6a steps](mobile/README.md#pixel-6a-emulator-on-windows). The browser, HTTPS phone tunnel, practice mode and Django admin instructions below apply to the separate web pilot. Run one launcher at a time.
 
 ## Web app on Windows with Antigravity
 
@@ -15,12 +19,12 @@ The primary rider app lives in [mobile/](mobile/README.md). It uses React Native
 
 ## Git workflow
 
-Use the included repository history. The stable branch is `main`. Work on a short-lived branch such as `feat/django-admin` or `fix/checkpoint-timing`. Start each new task from an up-to-date main after the previous pull request is merged.
+Use the included repository history. The stable branch is `main`. For work depending on pending PRs, verify the [branch order](docs/PROJECT_STATE.md#how-the-branches-fit). Preserve existing work and use a focused branch.
 
-1. Run `git switch main`, `git pull --ff-only`, then `git switch -c feat/your-feature`.
+1. Check `git status -sb` and the remote. Start from the current dependency branch until all required work lands on main. For a new task on an up-to-date base use `git switch -c feat/your-feature`.
 2. Stage relevant files by name, inspect `git diff --cached` and commit one logical change at a time. Use messages such as `fix(api): reject stale location readings`.
-3. Run `py -3 start.py --test` and build the web app. Push with `git push -u origin HEAD`. Push further commits to the same branch with `git push`.
-4. Open a pull request into main. Include test results, remaining limitations and a short manual verification. Wait for Salman’s approval before merging. Avoid force pushes. Repository settings do not enforce these conventions automatically.
+3. Run the [mobile checks](mobile/README.md#run-the-checks) for native changes. Test Django and build the web app for shared API changes. Push with `git push -u origin HEAD`. Push further commits to the same branch with `git push`.
+4. Open a pull request targeting the verified base. Include test results, remaining limitations and a short manual verification. Wait for Salman’s approval before merging. Avoid force pushes.
 
 Keep local databases, tokens, photos, device logs and virtual environments out of Git.
 
