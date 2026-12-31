@@ -1,0 +1,36 @@
+name: Mobile checks
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'server/**'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'server/**'
+      - '.github/workflows/mobile.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r server/requirements.txt
+      - run: npm ci --no-audit --no-fund
+        working-directory: mobile
+      - run: npm --prefix mobile run typecheck
+      - run: npm --prefix mobile test
+      - run: python mobile/dev.py --test
+      - run: npm --prefix mobile run bundle -- --max-workers 2
