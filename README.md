@@ -2,7 +2,11 @@
 
 EthiYo lets a group share a checkpoint and see who has arrived. It is designed for parked testing and a development walkthrough. Never rely on it for emergency coordination or turn-by-turn navigation.
 
-## Build on Windows with Antigravity
+## Mobile app
+
+The primary rider app lives in [mobile/](mobile/README.md). It uses React Native and Expo for Android and iOS, with the same Django ride API. To try it on a phone, run `Start-EthiYo-Mobile.cmd` on a trusted private network and scan the QR code with a compatible version of Expo Go. Test rides use a temporary database. [Phone setup and five-rider test](mobile/README.md).
+
+## Web app on Windows with Antigravity
 
 1. Install Git, Node.js 22.12+ or 24 with npm, and Python 3.12 or 3.13 with pip. Open the project folder containing this README in Antigravity.
 2. Double-click `Start-EthiYo.cmd` or run `py -3 start.py` in the terminal. If your Python installation has no py launcher, use `python start.py`. The first run downloads the locked npm packages, builds Next.js on your PC, creates a Python virtual environment, installs the backend, and initializes a local SQLite database.
