@@ -2,6 +2,8 @@
 
 React Native, Expo SDK 58 and TypeScript. The native app uses the existing Django API. The Next.js client remains in [web/](../web) with its own launcher.
 
+For a new development session, open the repository root. See [Claude Desktop setup](../docs/CLAUDE_DESKTOP.md) and [the latest project state](../docs/PROJECT_STATE.md).
+
 ## Try it on two phones
 
 1. On Windows, install Python 3.12 or 3.13 and Node.js 22.13+ or 24.3+ with npm. On each phone, install [Expo Go](https://expo.dev/go) with SDK 58 support. Keep the phones and PC on the same trusted private Wi-Fi. Leave ports 8000 and 8081 free.
@@ -26,6 +28,51 @@ adb reverse tcp:8081 tcp:8081
 .\Start-EthiYo-Mobile.cmd --host 127.0.0.1
 ```
 
+## Pixel 6a emulator on Windows
+
+Use a single Android Studio virtual device first. The tested configuration reached the launcher with a Pixel 6a, API 35, Google Play x86_64. Start the device in Device Manager. Wait for the Android home screen. Drag a corner of the emulator window inward to shrink it. Close unused apps normally if Windows is under memory pressure.
+
+In PowerShell at the repository root, check the Android SDK path and device ID. Adjust the path if Android Studio installed its SDK elsewhere.
+
+```powershell
+$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+$env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
+adb devices
+```
+
+Choose the serial whose status is `device`. Replace the example serial below if yours differs. Wait for `sys.boot_completed` to print `1`. If the device is offline, wait for it to reconnect before continuing.
+
+```powershell
+$serial = 'emulator-5554'
+adb -s $serial shell getprop sys.boot_completed
+adb -s $serial shell pm path host.exp.exponent
+```
+
+An empty package path means Expo Go may still need installing. With the device ready, run the following in the same terminal.
+
+```powershell
+adb -s $serial reverse tcp:8000 tcp:8000
+adb -s $serial reverse tcp:8081 tcp:8081
+adb -s $serial reverse --list
+.\Start-EthiYo-Mobile.cmd --host 127.0.0.1
+```
+
+Wait for the Expo menu, then press **a** with only the intended Android device connected. Allow the matching Expo Go installation if prompted. If already installed, open `exp://127.0.0.1:8081` manually in Expo Go if needed. Leave the terminal running. Check that **Create a ride** and **Join with a code** appear. Use a public test pin, create a ride and check **Ride**, **Crew** and **Stops**. Android's extended controls can simulate a location. Treat emulator results separately from real outdoor GPS tests.
+
+- **Expo installation interrupted** — stop the launcher with Ctrl+C and recheck the device and package path. If Android is unresponsive, wait or use one physical phone instead. Repeat both reverse commands after a disconnect. No device wipe is needed for these checks.
+- **The app opens but cannot connect** — verify both forwards, stop competing servers and reload the project from the current launcher. Restarting it invalidates previous ride sessions.
+- **Two phones** — use the private Wi-Fi steps above for both devices with one server. Do not start a separate temporary database for each rider.
+
+## Where to change code
+
+| User action | Native files | Server or verification |
+| --- | --- | --- |
+| Create, join and resume | [App.tsx](App.tsx), [Home](src/Home.tsx), [API client](src/api.ts), [wire types](src/types.ts) | [Routes](../server/config/urls.py), [views](../server/rides/views.py), [models](../server/rides/models.py) |
+| Share, pause, locate a gap | [Ride and Crew](src/Ride.tsx), [ride state](src/useRide.ts), [native map](src/Map.tsx) | [Tracking](../server/rides/tracking.py), [split tests](../server/rides/test_separation.py) |
+| Vote, request a break, compare and confirm | [Stops](src/Stops.tsx) | [Voting](../server/rides/voting.py), [regrouping](../server/rides/regrouping.py) |
+| Camera and location permissions | [Check-in](src/CheckIn.tsx), [app config](app.config.js) | [Django tests](../server/rides/tests.py) |
+| Exercise the app | [Screen tests](tests/screens.test.tsx), [five riders](tests/integration.mjs) | [Temporary server](dev.py), [mobile CI](../.github/workflows/mobile.yml) |
+
 ## What to verify
 
 - **Ride** shows a native map, the checkpoint and 100 m arrival circle, crew positions, proposed stops and the closest gap between separated groups. Positions refresh about every three seconds. While enabled, GPS samples are requested about every five seconds in the foreground. Backgrounding pauses updates and returning resumes them. A saved session can restore the ride on relaunch with sharing off. Closing the app alone can leave a last position on the server.
@@ -43,7 +90,16 @@ From the repository root in PowerShell, use the same environment as the Windows 
 npm.cmd --prefix mobile run typecheck
 npm.cmd --prefix mobile test
 .\.venv\Scripts\python.exe mobile/dev.py --test
-npm.cmd --prefix mobile run bundle
+npm.cmd --prefix mobile run bundle -- --max-workers 2
+```
+
+For changes to the shared API, also run these from the root. The web build uses the existing Next.js client. Use `npm.cmd --prefix web ci` on a fresh checkout or after the lockfile changes.
+
+```powershell
+.\.venv\Scripts\python.exe server/manage.py check
+.\.venv\Scripts\python.exe server/manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe server/manage.py test rides
+npm.cmd --prefix web run build
 ```
 
 On other platforms use `python3 mobile/dev.py --setup` and `.venv/bin/python mobile/dev.py --test`. Use `npm` in place of `npm.cmd`.

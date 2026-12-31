@@ -1,4 +1,7 @@
 .venv/
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
 .env*
 **/__pycache__/
 *.sqlite3*
